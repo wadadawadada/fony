@@ -3,10 +3,13 @@
     margin: 0;
     padding: 0;
     width: 100%;
-    height: 100svh;
+    height: 100%;
     box-sizing: border-box;
     overflow: hidden;
-    padding-top: env(safe-area-inset-top);
+  }
+
+  html {
+    height: 100dvh;
   }
 
   .container {
@@ -14,6 +17,8 @@
     flex-direction: column;
     width: 100%;
     height: 100%;
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
     overflow: hidden;
   }
 
@@ -91,9 +96,13 @@
     display: none;
     align-items: center;
     justify-content: center;
-    width: 100vw;
+    bottom: auto;
+    width: 100%;
+    height: 100%;
     height: 100dvh;
-    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+    box-sizing: border-box;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+      env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
     margin: 0;
   }
 
@@ -112,6 +121,31 @@
     box-sizing: border-box;
     border: none;
     animation: slideUpMobile 0.4s ease;
+  }
+
+  #donateModal .donate-content {
+    max-width: none;
+    border-radius: 0;
+    padding: 1.5rem clamp(1rem, 6vw, 1.5rem);
+  }
+
+  #donateModal .donate-title {
+    padding-inline: 2.5rem;
+  }
+
+  #donateModalClose {
+    position: absolute;
+    top: calc(4px + env(safe-area-inset-top, 0px));
+    right: calc(8px + env(safe-area-inset-right, 0px));
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    font-size: 2rem;
+    line-height: 1;
+  }
+
+  #donateModal .donate-wallet-address {
+    overflow-wrap: anywhere;
   }
 
   @keyframes slideUpMobile {
@@ -179,6 +213,7 @@
     width: 100%;
     max-width: none;
     height: 58svh;
+    height: 58dvh;
     margin-top: 0;
     padding: 0.5rem;
     border: 1px solid rgba(0, 242, 184, 0.45);
@@ -385,6 +420,16 @@
   }
 }
 
+@media (max-width: 768px) and (max-height: 520px) {
+  .container {
+    overflow-y: auto;
+  }
+
+  .container .right-panel {
+    min-height: 160px;
+  }
+}
+
 .player-controls.chat-collapsed {
   margin-top: 50px;
   transform: scale(1.2);
@@ -400,6 +445,7 @@
 
   #mobileChatToggleBtn {
     display: block;
+    bottom: calc(20px + env(safe-area-inset-bottom, 0px));
     margin-right: 0.7rem;
     margin-bottom: 0.7rem;
   }
