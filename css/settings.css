@@ -142,7 +142,8 @@
   border-top-right-radius: 0;
 }
 
-.settings-section[hidden] { display: none !important; }
+.settings-sections { display: contents; }
+.settings-group-title { display: none; }
 
 /* desktop: a fixed-size window, so switching tabs never resizes it */
 @media (min-width: 769px) {
@@ -150,31 +151,6 @@
     box-sizing: border-box;
     width: min(460px, calc(100vw - 24px));
   }
-}
-
-/* phones: full-screen sheet, tabs stay pinned while the section scrolls */
-@media (max-width: 768px) {
-  .manifesto-content.settings-view {
-    max-width: none;
-    padding: 0.8rem 0.7rem calc(0.9rem + env(safe-area-inset-bottom));
-  }
-
-  .settings-tabs {
-    position: sticky;
-    top: -0.8rem;
-    margin: 0 -0.7rem 0;
-    padding: 0.8rem 0.7rem 0;
-    background: #171C2B;
-    z-index: 6;
-  }
-
-  .settings-tab,
-  .settings-tab.active { padding: 11px 6px 11px; font-size: 0.82rem; }
-  .settings-title { margin-bottom: 18px; }
-  .settings-row { padding: 15px 10px; }
-  .settings-name { font-size: 0.98rem; }
-  .settings-btn.settings-btn-icon { width: 42px; height: 38px; }
-  .settings-save { padding: 14px; font-size: 1rem; }
 }
 
 /* Save settings is always at the bottom of the window, over the scrolling section */
@@ -197,15 +173,17 @@
 
 /* all sections share one grid cell: the window is as tall as the tallest tab, never taller,
  * and switching tabs does not resize it; the card fills the cell */
-.manifesto-content.settings-view .settings-section,
-.manifesto-content.settings-view .settings-section[hidden] {
-  grid-row: 3;
-  grid-column: 1;
-  display: block !important;
-}
-.manifesto-content.settings-view .settings-section[hidden] {
-  visibility: hidden;
-  pointer-events: none;
+@media (min-width: 769px) {
+  .manifesto-content.settings-view .settings-section {
+    grid-row: 3;
+    grid-column: 1;
+    display: block;
+  }
+
+  .manifesto-content.settings-view .settings-section.is-inactive {
+    visibility: hidden;
+    pointer-events: none;
+  }
 }
 
 .manifesto-content.settings-view .settings-save {
@@ -412,3 +390,72 @@
 .settings-select:focus-visible { border-color: #00F2B8; box-shadow: 0 0 0 3px rgba(0, 242, 184, 0.2); }
 .settings-select option { color: #171C2B; background: #f2f2f2; }
 body:not(.dark) .settings-select { background-color: rgba(23, 28, 43, 0.06); border-color: rgba(23, 28, 43, 0.25); }
+
+@media (max-width: 768px) {
+  .manifesto-content.settings-view {
+    position: relative;
+    max-width: none;
+    padding: 0.5rem 0.85rem 0.85rem;
+    overflow: hidden;
+  }
+
+  .manifesto-content.settings-view .settings-panel {
+    min-height: 0;
+    padding: 0;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+
+  .manifesto-content.settings-view .settings-title {
+    min-height: 44px;
+    margin: 0 48px 8px 0;
+    padding: 0 0.5rem;
+  }
+
+  .manifesto-content.settings-view .manifesto-close {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.75rem;
+    width: 44px;
+    height: 44px;
+  }
+
+  .settings-panel .settings-tabs {
+    display: none;
+  }
+
+  .settings-sections {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 12px;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0, 242, 184, 0.55) transparent;
+  }
+
+  .settings-panel .settings-section {
+    margin: 0;
+  }
+
+  .settings-group-title {
+    display: block;
+    margin: 0.4rem 0.65rem 0.15rem;
+    color: #00f2b8;
+    font-size: 0.85rem;
+  }
+
+  .settings-row { padding: 12px 8px; }
+  .settings-name { font-size: 0.98rem; }
+  .settings-text { min-width: 0; }
+  .settings-select { font-size: 16px; }
+
+  .manifesto-content.settings-view .settings-save {
+    position: static;
+    grid-row: 3;
+    margin-top: 12px;
+    padding: 12px;
+    font-size: 1rem;
+  }
+}

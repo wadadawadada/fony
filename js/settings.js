@@ -73,7 +73,9 @@ function openSettingsModal() {
         '<button type="button" role="tab" class="settings-tab" data-tab="data" title="Data" aria-label="Data"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/></svg><span>Data</span></button>' +
       '</div>' +
 
-      '<section class="settings-section" data-tab="playback">' +
+      '<div class="settings-sections">' +
+      '<section class="settings-section" data-tab="playback" aria-labelledby="settingsPlaybackTitle">' +
+        '<h2 class="settings-group-title" id="settingsPlaybackTitle">Playback</h2>' +
         '<label class="settings-row">' +
           '<span class="settings-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.500"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/><path d="M12 15v2"/></svg></span><span class="settings-text"><span class="settings-name">Hide HTTP stations</span>' +
           '<span class="settings-hint">Only show secure (HTTPS) streams</span></span>' +
@@ -91,7 +93,8 @@ function openSettingsModal() {
         '</div>' +
       '</section>' +
 
-      '<section class="settings-section" data-tab="interface">' +
+      '<section class="settings-section" data-tab="interface" aria-labelledby="settingsInterfaceTitle">' +
+        '<h2 class="settings-group-title" id="settingsInterfaceTitle">Interface</h2>' +
         '<label class="settings-row">' +
           '<span class="settings-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M9.500 5v14"/><path d="M18 12h-5M15 9l-3 3 3 3"/></svg></span><span class="settings-text"><span class="settings-name">Left-handed layout</span>' +
           '<span class="settings-hint">Mirror the player on wide screens</span></span>' +
@@ -114,7 +117,8 @@ function openSettingsModal() {
         '</div>' +
       '</section>' +
 
-      '<section class="settings-section" data-tab="data">' +
+      '<section class="settings-section" data-tab="data" aria-labelledby="settingsDataTitle">' +
+        '<h2 class="settings-group-title" id="settingsDataTitle">Data</h2>' +
         '<div class="settings-row settings-row-static settings-row-tight">' +
           '<span class="settings-name">Backup file</span>' +
           '<span class="settings-btns">' +
@@ -142,6 +146,7 @@ function openSettingsModal() {
         '</div>' +
       '</section>' +
 
+      '</div>' +
       '<button id="saveSettingsBtn" class="settings-btn settings-save" type="button">Save settings</button>' +
     '</div>';
 
@@ -162,7 +167,7 @@ function openSettingsModal() {
         t.classList.toggle("active", on);
         t.setAttribute("aria-selected", on ? "true" : "false");
       });
-      sections.forEach(function(sec) { sec.hidden = sec.dataset.tab !== name; });
+      sections.forEach(function(sec) { sec.classList.toggle("is-inactive", sec.dataset.tab !== name); });
       try { localStorage.setItem("settingsTab", name); } catch (e) {}
     }
     tabs.forEach(function(t) { t.addEventListener("click", function() { show(t.dataset.tab); }); });
