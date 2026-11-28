@@ -13,6 +13,7 @@
   }
 
   .container {
+    position: relative;
     display: flex;
     flex-direction: column;
     width: 100%;
@@ -20,6 +21,35 @@
     box-sizing: border-box;
     padding-top: env(safe-area-inset-top, 0px);
     overflow: hidden;
+  }
+
+  /* Blend the scene into the page color Safari uses around its toolbars. */
+  .container {
+    --viewport-edge-color: #171c2b;
+  }
+
+  body.glass .container {
+    --viewport-edge-color: #090c24;
+  }
+
+  .container::before,
+  .container::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    height: 24px;
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  .container::before {
+    top: env(safe-area-inset-top, 0px);
+    background: linear-gradient(to bottom, var(--viewport-edge-color), transparent);
+  }
+
+  .container::after {
+    bottom: 0;
+    background: linear-gradient(to top, var(--viewport-edge-color), transparent);
   }
 
   .left-panel, .right-panel {
