@@ -186,30 +186,24 @@
     letter-spacing: 2px;
   }
 
-  .center-circle {
-    position: relative;
-    height: 130px;
-  }
-
-  .play-ellipse {
-    left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%);
-  }
-
-  .play-btn {
-    left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%);
-  }
-
   .left-panel .player-controls {
-    margin-bottom: 24px;
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) auto repeat(2, minmax(0, 1fr));
     align-items: center;
-    justify-content: center;
-    gap: 0;
-    position: relative;
+    justify-items: center;
+    gap: 6px;
+    width: 100%;
+    max-width: 390px;
+    margin: 0 auto 8px;
+  }
+
+  .player-controls .left-stack,
+  .player-controls .right-stack {
+    display: contents;
+  }
+
+  .player-controls .center-circle {
+    display: none;
   }
 
   .mobile-chat-container {
@@ -259,18 +253,13 @@
   }
 
   #randomBtn.random-btn {
-    position: absolute;
-    left: 50%;
-    top: 112px;
-    width: 116px;
-    height: 40px;
-    transform: translateX(-50%) !important;
-    z-index: 999;
+    width: clamp(88px, 30vw, 116px);
+    height: 44px;
+    gap: 4px;
   }
 
-  #randomBtn:hover,
-  #randomBtn:active {
-    transform: translateX(-50%) !important;
+  #randomBtn.random-btn:hover {
+    transform: none;
   }
 
   .volume-container {
@@ -296,12 +285,6 @@
   .player-btn:hover {
     filter: unset;
     transform: translate(-50%, -50%) scale(0.95);
-  }
-
-  .play-btn:active {
-    transform: translate(-50%, -50%) scale(0.95) !important;
-    animation: none !important;
-    transition: none !important;
   }
 
   #playlist li {
@@ -388,48 +371,11 @@
     display: none;
   }
 
-  .play-ellipse {
-    left: 50%;
-    top: 40%;
-    width: 108px;
-    height: 108px;
-  }
-
-  .play-btn {
-    left: 50%;
-    top: 40%;
-    object-fit: contain;
-    display: block;
-    touch-action: manipulation;
-    -webkit-tap-highlight-color: transparent;
-    backface-visibility: hidden;
-    will-change: transform;
-  }
-
-  .center-circle:not(.has-cover):not(.has-disc) #playPauseBtn {
-    --btn-size: 86px;
-    width: var(--btn-size);
-    height: var(--btn-size);
-  }
-
-  #ffBtn, #rrBtn {
-    --btn-size: 50px;
-    width: var(--btn-size);
-    height: var(--btn-size);
-  }
-
-  #shuffleBtn, #favBtn {
-    --btn-size: 36px;
-    width: var(--btn-size);
-    height: var(--btn-size);
-  }
-
-  .left-stack,
-  .right-stack {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 18px;
+  #ffBtn, #rrBtn, #shuffleBtn, #favBtn {
+    --btn-size: 44px;
+    width: min(100%, var(--btn-size));
+    height: auto;
+    aspect-ratio: 1;
   }
 }
 
@@ -451,9 +397,9 @@
 }
 
 @media (max-width: 768px) {
-  .player-controls.chat-collapsed {
-    margin-top: 100px;
-    transform: scale(1.1);
+  .left-panel .player-controls.chat-collapsed {
+    margin-top: 0;
+    transform: none;
   }
 
   #mobileChatToggleBtn {
