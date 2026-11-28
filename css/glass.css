@@ -517,11 +517,16 @@ body.glass .top-bar-actions button {
 
 @media (max-width: 768px) {
   body.glass .container {
-    padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+    padding: calc(8px + env(safe-area-inset-top, 0px)) 8px
+      calc(8px + env(safe-area-inset-bottom, 0px));
     gap: 8px;
   }
 
   /* the container already keeps clear of the home indicator */
+  body.glass .left-panel {
+    padding-top: 10px;
+  }
+
   body.glass .right-panel {
     padding-bottom: 10px;
   }
