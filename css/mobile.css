@@ -194,7 +194,7 @@
     gap: 6px;
     width: 100%;
     max-width: 390px;
-    margin: 0 auto 8px;
+    margin: 0 auto 24px;
   }
 
   .player-controls .left-stack,
@@ -301,7 +301,7 @@
   }
 
   .screen-and-diods {
-    margin-bottom: 12px;
+    margin-bottom: 16px;
   }
 
   .screen {
