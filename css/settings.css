@@ -431,6 +431,8 @@ body:not(.dark) .settings-select { background-color: rgba(23, 28, 43, 0.06); bor
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior-y: contain;
+    margin-inline-end: -10px;
+    padding-inline-end: 10px;
     scrollbar-width: thin;
     scrollbar-color: rgba(0, 242, 184, 0.55) transparent;
   }
