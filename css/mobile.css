@@ -28,6 +28,7 @@
 
   .right-panel {
     flex: 1 1 auto;
+    min-height: 0;
     flex-direction: column;
     box-shadow: unset;
     padding-top: 40px;
@@ -148,6 +149,7 @@
 
   .center-circle {
     position: relative;
+    height: 168px;
   }
 
   .play-ellipse {
@@ -164,8 +166,8 @@
     transform: translate(-50%, -50%);
   }
 
-  .player-controls {
-    margin-bottom: 20px;
+  .left-panel .player-controls {
+    margin-bottom: 24px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -173,15 +175,13 @@
     position: relative;
   }
 
-  .chat-container {
-    display: none;
-    bottom: 1rem;
-    max-height: 50%;
-    max-width: 92%;
-    border-radius: 25px;
-    position: fixed !important;
-    left: 50% !important;
-    transform: translateX(-50%) !important;
+  .mobile-chat-container {
+    bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+    inset-inline: 0;
+    width: 100%;
+    max-width: none;
+    height: 58svh;
+    margin-top: 0;
     padding: 0.5rem;
   }
 
@@ -218,13 +218,11 @@
     margin-left: auto;
   }
 
-  #randomBtn {
+  #randomBtn.random-btn {
     position: absolute;
     left: 50%;
-    top: 145px;
+    top: 132px;
     transform: translateX(-50%) !important;
-    width: 170px;
-    height: 80px;
     z-index: 999;
   }
 
@@ -278,7 +276,7 @@
   }
 
   .screen-and-diods {
-    margin-bottom: 20px;
+    margin-bottom: 12px;
   }
 
   .screen {
@@ -373,7 +371,7 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 40px;
+    gap: 28px;
   }
 }
 

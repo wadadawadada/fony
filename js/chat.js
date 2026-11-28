@@ -1306,8 +1306,7 @@ export function initChat() {
         { text: "/facts", description: "A short story about the current track or artist", command: () => "/facts" },
         // { text: "/img", description: "Show album cover of the playing track", command: () => "/img" },
         { text: "/discogs", description: "Get detailed info from Discogs about a track", command: () => "/discogs " },
-        { text: "/skins", description: "Generate a new background", command: () => "/skins"},
-        { text: "[fony tips]", description: "Useful tips about FONY", command: () => "[fony tips]" }
+        { text: "/skins", description: "Generate a new background", command: () => "/skins"}
       ];
       commands.forEach(cmd => {
         const a = document.createElement("a");
