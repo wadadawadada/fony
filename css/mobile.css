@@ -156,8 +156,6 @@
     left: 50%;
     top: 50%;
     transform: translate(-50%, -50%);
-    width: 170px;
-    height: 170px;
   }
 
   .play-btn {
@@ -183,6 +181,8 @@
     height: 58svh;
     margin-top: 0;
     padding: 0.5rem;
+    border: 1px solid rgba(0, 242, 184, 0.45);
+    outline: none;
   }
 
   .genre-box,
@@ -349,21 +349,31 @@
   .play-ellipse {
     left: 50%;
     top: 32%;
-    width: 150px;
-    height: 150px;
+    width: 132px;
+    height: 132px;
   }
 
   .play-btn {
     left: 50%;
     top: 32%;
-    width: 120px;
-    height: 120px;
     object-fit: contain;
     display: block;
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
     backface-visibility: hidden;
     will-change: transform;
+  }
+
+  .center-circle:not(.has-cover):not(.has-disc) #playPauseBtn {
+    --btn-size: 104px;
+    width: var(--btn-size);
+    height: var(--btn-size);
+  }
+
+  #ffBtn, #rrBtn {
+    --btn-size: 58px;
+    width: var(--btn-size);
+    height: var(--btn-size);
   }
 
   .left-stack,
@@ -486,6 +496,7 @@
 
   .genre-box .search-wrapper .genre-search[placeholder^="Search"] {
     height: 36px;
+    padding-right: 40px;
     font-size: 16px;   /* below 16px iOS zooms the page when the field gets focus */
   }
 
@@ -505,7 +516,19 @@
     caret-color: transparent;
   }
 
-  .genre-box .search-wrapper:not(:focus-within) #clearSearch { display: none !important; }
+  .genre-box .search-wrapper #clearSearch {
+    right: 0;
+    width: 36px;
+    height: 36px;
+    box-sizing: border-box;
+    padding: 0;
+    line-height: 36px;
+    text-align: center;
+  }
+
+  .genre-box .search-wrapper:has(.genre-search:placeholder-shown) #clearSearch {
+    display: none !important;
+  }
 }
 
 /* ---------- phones: the now-playing screen ----------
