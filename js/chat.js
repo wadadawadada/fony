@@ -1020,9 +1020,9 @@ function renderQuickLinks() {
   });
 }
 
-function sendWelcomeMessage() {
-  loadFonyUpdate().then(text => {
-    // welcome screen shows the latest 3 updates; the link posts the whole log
+// The start screen of the console, shared by the desktop chat and the mobile console.
+// The welcome screen shows the latest 3 updates; the link posts the whole log.
+function buildWelcome(text) {
     const allLines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
     const latest = allLines.slice(-3).join("\n");
     const moreLink = allLines.length > 3
@@ -1046,6 +1046,12 @@ function sendWelcomeMessage() {
         ${updateBlock}
       </div>
     `;
+    return { welcomeText, allLines };
+}
+
+function sendWelcomeMessage() {
+  loadFonyUpdate().then(text => {
+    const { welcomeText, allLines } = buildWelcome(text);
     const welcomeMessage = addMessage("bot", welcomeText);
     if (welcomeMessage) welcomeMessage.dataset.welcome = "1";
     const allLink = welcomeMessage.querySelector("[data-chat-updates]");
@@ -1169,7 +1175,17 @@ export function initChat() {
 
   let mobileChatInitialized = false;
 
+  // while the console slides it sits partly below the panel; clip it so the page does not grow a scrollbar
+  function guardConsoleSlide(ms) {
+    const panel = document.getElementById('mobileChatContainer')?.parentElement;
+    if (!panel) return;
+    panel.classList.add('console-sliding');
+    clearTimeout(guardConsoleSlide.t);
+    guardConsoleSlide.t = setTimeout(() => panel.classList.remove('console-sliding'), ms);
+  }
+
   mobileChatToggleBtn.addEventListener('click', () => {
+    guardConsoleSlide(500);
     if (!mobileChatInitialized) {
       initMobileChat();
       mobileChatInitialized = true;
@@ -1192,29 +1208,47 @@ export function initChat() {
 
     function sendWelcomeMessageMobile() {
       if (!mobileChatMessagesElem) return;
-      const welcomeText = `
-        <strong>&gt;_FONY:</strong><br>
-        Welcome to the FONY console!<br>
-        Here you can dive deeper into exploring music.<br><br>
-        You can use prompts to explore music or try the quick commands above.<br>
-      `;
-      const msgDiv = document.createElement("div");
-      msgDiv.classList.add("chat-message", "bot-message", "fony-tips-message");
-      msgDiv.innerHTML = welcomeText;
-      mobileChatMessagesElem.appendChild(msgDiv);
-      setTimeout(() => {
-        msgDiv.classList.add("show");
-        mobileChatMessagesElem.scrollTop = 0;
-      }, 10);
-      conversationHistory.push({ role: "assistant", content: welcomeText });
+      // same start screen as on desktop: quick commands and the latest updates
+      loadFonyUpdate().then(text => {
+        const { welcomeText, allLines } = buildWelcome(text);
+        const msgDiv = addMobileMessage("bot", welcomeText);
+        const allLink = msgDiv.querySelector("[data-chat-updates]");
+        if (allLink) {
+          allLink.addEventListener("click", event => {
+            event.preventDefault();
+            addMobileMessage("bot", `<div style="font-size: 12px; white-space: pre-line;">${linkifyText(allLines.join("\n"))}</div>`);
+          });
+        }
+        msgDiv.querySelectorAll("[data-chat-command]").forEach(link => {
+          link.addEventListener("click", event => {
+            event.preventDefault();
+            mobileChatInput.value = link.dataset.chatCommand;
+            mobileChatSendBtn.click();
+          });
+        });
+        conversationHistory.push({ role: "assistant", content: welcomeText });
+      });
     }
 
     function onDocumentClick(e) {
       if (!mobileChatContainer.contains(e.target) && e.target !== mobileChatToggleBtn) {
+        closeMobileConsole();
+      }
+    }
+
+    // the console slides in from the bottom on open (CSS animation on display:flex) and slides back down on close
+    function closeMobileConsole() {
+      document.removeEventListener('click', onDocumentClick);
+      if (mobileChatContainer.classList.contains('is-closing') || mobileChatContainer.style.display !== 'flex') return;
+      const finish = () => {
+        mobileChatContainer.classList.remove('is-closing');
         mobileChatContainer.style.display = 'none';
         mobileChatToggleBtn.style.display = 'block';
-        document.removeEventListener('click', onDocumentClick);
-      }
+      };
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { finish(); return; }
+      guardConsoleSlide(450);
+      mobileChatContainer.classList.add('is-closing');
+      setTimeout(finish, 300);
     }
 
     if (mobileChatGenreElem && chatGenreElem) {
@@ -1232,11 +1266,7 @@ export function initChat() {
       document.addEventListener('click', onDocumentClick);
     }, 0);
 
-    mobileChatCloseBtn.addEventListener('click', () => {
-      mobileChatContainer.style.display = 'none';
-      mobileChatToggleBtn.style.display = 'block';
-      document.removeEventListener('click', onDocumentClick);
-    });
+    mobileChatCloseBtn.addEventListener('click', closeMobileConsole);
 
     mobileChatSendBtn.addEventListener('click', async () => {
       const text = mobileChatInput.value.trim();
@@ -1295,6 +1325,7 @@ export function initChat() {
         msgDiv.classList.add("show");
         placeMessage(mobileChatMessagesElem, msgDiv);
       }, 10);
+      return msgDiv;
     }
 
     function renderMobileQuickLinks() {

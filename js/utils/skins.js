@@ -1,6 +1,16 @@
 import { showDiscogsInfo } from '../nowplaying.js';
 import { openGifSearchModal } from './gifOverlays.js';
 import { generateSkin, SKIN_GROUPS } from './skin-gen.js';
+import { getDefaultSkin } from './default-skin.js';
+
+// First launch (nothing stored yet): start on the dark theme with the Aurora skin.
+try {
+  if (localStorage.getItem("savedSkin") === null && localStorage.getItem("theme") === null) {
+    localStorage.setItem("savedSkin", JSON.stringify(getDefaultSkin()));
+    localStorage.setItem("skinTheme", "dark");
+    localStorage.setItem("theme", "dark");
+  }
+} catch {}
 
 let currentSkin = { left: null, right: null, albumArt: null, anchor: null, name: null };
 

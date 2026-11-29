@@ -4,7 +4,7 @@
 .fw.on .fw-dim { opacity: 1; }
 .fw.off .fw-dim { opacity: 0; transition-duration: 0.6s; }
 
-.fw-ring { position: absolute; border-radius: 50%; border: 2px solid #00f2b8; opacity: 0; transform: scale(0.6);
+.fw-ring { position: absolute; box-sizing: border-box; border-radius: 50%; border: 2px solid #00f2b8; opacity: 0; transform: scale(0.6);
   box-shadow: 0 0 22px rgba(0, 242, 184, 0.55), inset 0 0 18px rgba(0, 242, 184, 0.35);
   transition: opacity 0.6s ease 0.25s, transform 0.7s cubic-bezier(0.2, 1.3, 0.4, 1) 0.25s; }
 .fw.on .fw-ring { opacity: 1; transform: scale(1); animation: fw-pulse 1.8s ease-in-out 1s infinite; }

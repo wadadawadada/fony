@@ -9,7 +9,8 @@
   var GAP = 30;
   var MIN_SCALE = 0.4;
   // below this scale the controls stop shrinking and lay out in one row instead
-  var ROW_AT = 0.62;
+  // (was 0.62: the stacked layout got quite small before it switched)
+  var ROW_AT = 0.8;
   var startY = 0;
   var startH = 0;
   var currentH = 0;
@@ -71,10 +72,13 @@
 
     scale = Math.min(1, Math.max(MIN_SCALE, scale));
     shrinkable.forEach(function (el) { el.style.zoom = scale < 1 ? scale : ""; });
+    // the row layout reads this to keep the pause button on the cover a sensible size (see design.css)
+    if (controls) controls.style.setProperty("--ctl-scale", scale);
   }
 
   function reset() {
     document.body.classList.remove("chat-sized");
+    if (controls) controls.style.removeProperty("--ctl-scale");
     setRow(false);
     shrinkable.forEach(function (el) { el.style.zoom = ""; });
   }
@@ -115,6 +119,7 @@
     if (chat.style.display === lastDisplay) return;
     lastDisplay = chat.style.display;
     if (lastDisplay === "none") {
+      if (controls) controls.style.removeProperty("--ctl-scale");
       setRow(false);
       shrinkable.forEach(function (el) { el.style.zoom = ""; });
     } else {

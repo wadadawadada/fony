@@ -195,7 +195,7 @@
     gap: 6px;
     width: 100%;
     max-width: 390px;
-    margin: 0 auto 24px;
+    margin: 12px auto 24px;
   }
 
   .player-controls .left-stack,
@@ -214,15 +214,46 @@
   .mobile-chat-container {
     position: absolute;
     inset-block: 0;
-    left: 50%;
-    width: 100vw;
+    left: 0;
+    right: 0;
+    width: auto;
     max-width: none;
     height: auto;
     margin-top: 0;
     padding: 0.5rem 0.5rem calc(0.5rem + env(safe-area-inset-bottom, 0px));
-    transform: translateX(-50%);
-    border: 1px solid rgba(0, 242, 184, 0.45);
+    transform: none;
+    border-radius: 0;
+    border: none;
     outline: none;
+  }
+
+  /* the console rises from the bottom edge when it opens and sinks back when it closes */
+  .mobile-chat-container[style*="flex"] {
+    animation: mobile-console-in 0.38s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+  }
+
+  .mobile-chat-container.is-closing {
+    animation: mobile-console-out 0.3s cubic-bezier(0.55, 0, 0.8, 0.4) both;
+    pointer-events: none;
+  }
+
+  .right-panel.console-sliding {
+    overflow: clip !important;
+  }
+
+  @keyframes mobile-console-in {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+
+  @keyframes mobile-console-out {
+    from { transform: translateY(0); }
+    to { transform: translateY(100%); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mobile-chat-container[style*="flex"],
+    .mobile-chat-container.is-closing { animation: none; }
   }
 
   body.glass .right-panel:has(.mobile-chat-container[style*="flex"]) {
@@ -235,6 +266,82 @@
 
   .mobile-chat-container .chat-messages {
     min-height: 0;
+    /* only the text area is a little deeper than the rest of the console */
+    background: linear-gradient(180deg, #0f1322 0%, #0a0d18 100%);
+    padding: 8px 10px;
+    border-radius: 12px;
+  }
+
+  /* /skins studio on a phone: categories on one line, saved skins as a 3-up grid of 4:3 previews
+     (the skins are 1200x900, so the picture keeps its proportions), actions below */
+  .mobile-chat-container .sk-card {
+    gap: 14px;
+    padding: 4px 0 6px;
+  }
+
+  .mobile-chat-container .sk-row {
+    gap: 8px 6px;
+  }
+
+  .mobile-chat-container .sk-label {
+    margin-right: 4px;
+  }
+
+  .mobile-chat-container .sk-cat {
+    padding: 8px 8px 6px;
+  }
+
+  .mobile-chat-container .sk-slots {
+    order: 1;
+    flex: 1 0 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin: 6px 0 4px;
+    padding: 0 4px;
+  }
+
+  .mobile-chat-container .sk-slot {
+    display: block;
+    min-width: 0;
+  }
+
+  .mobile-chat-container .sk-thumb {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    border-radius: 10px;
+    background-origin: border-box;
+  }
+
+  .mobile-chat-container .sk-thumb:hover {
+    transform: none;
+  }
+
+  /* no hover on a touchscreen: the remove button is always there, with a finger-sized hit area */
+  .mobile-chat-container .sk-x {
+    display: block;
+    top: -8px;
+    right: -8px;
+    width: 22px;
+    height: 22px;
+    font-size: 15px;
+    line-height: 22px;
+  }
+
+  .mobile-chat-container .sk-spacer {
+    display: none;
+  }
+
+  .mobile-chat-container .sk-row > .sk-link:not(.sk-cat) {
+    order: 2;
+    padding: 8px 10px 8px 4px;
+  }
+
+  /* keep the scrollbar inside the rounded corners of the text area */
+  .mobile-chat-container .chat-messages::-webkit-scrollbar-track {
+    margin: 12px 0;
   }
 
   .genre-box,

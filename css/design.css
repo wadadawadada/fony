@@ -1235,6 +1235,24 @@ body.glass .center-circle.has-cover::after {
   .player-controls.controls-row #shuffleBtn { order: 2; }
   .player-controls.controls-row #rrBtn { order: 3; }
   .player-controls.controls-row .center-circle { zoom: 0.55; }
+
+  /* The disc is shrunk twice here (zoom .55 above, and chat-resize.js scales the whole block, which it
+   * reports in --ctl-scale), so the 34px pause button on the cover would end up tiny. Enlarge it by the
+   * inverse so it keeps about the same size on screen (~36px) however small the controls get.
+   * It stays centred in the 200px disc. */
+  .player-controls.controls-row .center-circle.has-cover #playPauseBtn,
+  .player-controls.controls-row .center-circle.has-disc #playPauseBtn {
+    --btn-size: min(110px, calc(66px / var(--ctl-scale, 1)));
+    width: var(--btn-size);
+    height: var(--btn-size);
+    top: calc(100px - var(--btn-size) / 2);
+    left: calc(100px - var(--btn-size) / 2);
+  }
+
+  body.glass .player-controls.controls-row .center-circle.has-cover::after {
+    width: min(110px, calc(66px / var(--ctl-scale, 1)));
+    height: min(110px, calc(66px / var(--ctl-scale, 1)));
+  }
   .player-controls.controls-row #ffBtn { order: 1; }
   .player-controls.controls-row #favBtn { order: 2; }
   .player-controls.controls-row .volume-container { order: 3; margin-top: 0; }
