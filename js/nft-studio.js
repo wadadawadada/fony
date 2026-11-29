@@ -304,6 +304,30 @@ function init() {
     if (tab === "gallery" && modal && !modal.hidden) renderGrid()
   }
 
+  // Covers come from IPFS gateways and can take a while: a card shows a shimmer until its picture has arrived.
+  const thumbReady = new Set()
+  function watchThumbs(grid) {
+    grid.querySelectorAll(".nft-thumb.pending").forEach(btn => {
+      const src = btn.dataset.src
+      const pk = btn.dataset.pk
+      const done = () => {
+        thumbReady.add(src)
+        const cur = $("#nftGrid")
+        const el = cur && cur.querySelector(`.nft-thumb[data-pk="${pk}"]`)
+        if (el) el.classList.remove("pending")
+      }
+      const img = new Image()
+      img.onload = img.onerror = done
+      img.src = src
+    })
+  }
+
+  // placeholder cards for what is still on its way (the first page, or the next one)
+  const skeletonCard = () => `<article class="nft-card nft-skel" aria-hidden="true">
+        <div class="nft-thumb nft-sk"></div>
+        <div class="nft-card-body"><b class="nft-sk-line w70">&nbsp;</b><small class="nft-sk-line w45">&nbsp;</small><span class="nft-sk-line w30"></span></div>
+      </article>`
+
   function renderGrid() {
     const grid = $("#nftGrid")
     const more = $("#nftMore")
@@ -312,8 +336,9 @@ function init() {
       const thumb = Objkt.ipfsUrl(t.thumbnail_uri || t.display_uri)
       const artist = (t.creators && t.creators[0] && Wallet.short(t.creators[0].creator_address)) || ""
       const member = !!(t.creators && t.creators[0] && isMember(t.creators[0].creator_address))
+      const pending = !!thumb && !thumbReady.has(thumb)
       return `<article class="nft-card">
-        <button type="button" class="nft-thumb" data-play="${i}" data-pk="${t.pk}" aria-label="Play ${esc(t.name)}" style="${thumb ? `background-image:url('${esc(thumb)}')` : ""}"><span class="nft-play"><span class="i-play">${ic("play")}</span><span class="i-pause">${ic("pause")}</span><span class="i-load">${ic("refresh", "spin")}</span></span><span class="nft-thumb-bar"><i></i></span></button>
+        <button type="button" class="nft-thumb${pending ? " pending" : ""}" data-play="${i}" data-pk="${t.pk}" ${pending ? `data-src="${esc(thumb)}"` : ""} aria-label="Play ${esc(t.name)}" style="${thumb ? `background-image:url('${esc(thumb)}')` : ""}"><span class="nft-play"><span class="i-play">${ic("play")}</span><span class="i-pause">${ic("pause")}</span><span class="i-load">${ic("refresh", "spin")}</span></span><span class="nft-thumb-bar"><i></i></span></button>
         <div class="nft-card-body">
           <b title="${esc(t.name)}">${esc(t.name || "Untitled")}</b>
           <small>${esc((t.fa && t.fa.name) || Wallet.short(t.fa_contract))}${artist ? " · " + esc(artist) : ""}</small>
@@ -321,9 +346,10 @@ function init() {
           <a href="${esc(Objkt.tokenLink("mainnet", t.fa_contract, t.token_id))}" target="_blank" rel="noopener noreferrer">objkt ${ic("external")}</a>
         </div>
       </article>`
-    }).join("")
+    }).join("") + (gal.loading ? Array.from({ length: gal.tokens.length ? 4 : 8 }, skeletonCard).join("") : "")
     grid.querySelectorAll("[data-play]").forEach(b => b.addEventListener("click", () => playToken(gal.tokens[Number(b.dataset.play)])))
-    if (gal.loading) more.innerHTML = `<p class="nft-note">${ic("refresh", "spin")} Loading…</p>`
+    watchThumbs(grid)
+    if (gal.loading) more.innerHTML = ""
     else if (gal.error) more.innerHTML = `<p class="nft-note err">${esc(gal.error)}</p>`
     else if (!gal.tokens.length) more.innerHTML = `<div class="nft-empty">${ic("disc")}<p>${gal.mine ? "You have not minted anything with FONY yet." : "No releases yet. Be the first: open the Mint factory."}</p></div>`
     else if (!gal.done) { more.innerHTML = `<button type="button" class="nft-btn ghost" id="nftMoreBtn">${ic("down")} Load more</button>`; $("#nftMoreBtn").addEventListener("click", loadMore) }
@@ -333,7 +359,13 @@ function init() {
 
   // ---- play straight from the FONY Music (no dialog): the card plays, a small player bar follows ----
 
-  const label = { audio: new Audio(), token: null, tracks: [], idx: 0, gi: 0, loading: null, cover: "" }
+  // loading: the release data is being fetched; buffering: the audio file is on its way from IPFS
+  const label = { audio: new Audio(), token: null, tracks: [], idx: 0, gi: 0, loading: null, buffering: false, cover: "" }
+  function setBuffering(on) {
+    if (label.buffering === on) return
+    label.buffering = on
+    updateLabelUi()
+  }
   label.audio.preload = "none"
   const metaCache = new Map()
   const baseName = (n) => String(n || "").replace(/[.][^.]+$/, "")
@@ -381,6 +413,7 @@ function init() {
     label.idx = (i + label.tracks.length) % label.tracks.length
     label.gi = 0
     label.audio.src = Objkt.ipfsVia(Objkt.GATEWAYS[0], label.tracks[label.idx].uri)
+    label.buffering = !!play
     if (play) label.audio.play().catch(() => {})
     updateLabelUi()
   }
@@ -393,11 +426,15 @@ function init() {
       label.audio.src = Objkt.ipfsVia(Objkt.GATEWAYS[label.gi], label.tracks[label.idx].uri)
       if (was) label.audio.play().catch(() => {})
     } else {
+      setBuffering(false)
       toast("This track could not be loaded from IPFS right now.")
     }
   })
-  label.audio.addEventListener("play", () => updateLabelUi())
-  label.audio.addEventListener("pause", () => updateLabelUi())
+  label.audio.addEventListener("play", () => { if (label.audio.readyState < 3) label.buffering = true; updateLabelUi() })
+  label.audio.addEventListener("pause", () => { label.buffering = false; updateLabelUi() })
+  label.audio.addEventListener("waiting", () => setBuffering(true))
+  label.audio.addEventListener("playing", () => setBuffering(false))
+  label.audio.addEventListener("canplay", () => { if (label.audio.paused || label.audio.readyState >= 3) setBuffering(false) })
   label.audio.addEventListener("timeupdate", () => updateLabelProgress())
   label.audio.addEventListener("loadedmetadata", () => updateLabelProgress())
   label.audio.addEventListener("ended", () => {
@@ -415,7 +452,7 @@ function init() {
       const card = b.closest(".nft-card")
       if (card) card.classList.toggle("current", pk === cur)
       b.classList.toggle("playing", pk === cur && playing)
-      b.classList.toggle("loading", label.loading != null && String(label.loading) === pk)
+      b.classList.toggle("loading", (label.loading != null && String(label.loading) === pk) || (label.buffering && pk === cur))
     })
     renderNowPlaying()
     updateLabelProgress()
@@ -436,7 +473,16 @@ function init() {
   function renderNowPlaying() {
     const np = modal && modal.querySelector("#nftNp")
     if (!np) return
-    if (!label.token) { np.hidden = true; np.innerHTML = ""; return }
+    if (!label.token) {
+      // the release data is still being fetched: a placeholder bar instead of nothing
+      if (label.loading != null) {
+        np.hidden = false
+        np.classList.add("buffering")
+        np.innerHTML = `<div class="nft-np-cover nft-sk"></div><div class="nft-np-txt"><b class="nft-sk-line w70">&nbsp;</b><small class="nft-sk-line w45">&nbsp;</small></div><div class="nft-np-bar"><i></i></div>`
+      } else { np.hidden = true; np.classList.remove("buffering"); np.innerHTML = "" }
+      return
+    }
+    np.classList.toggle("buffering", label.buffering)
     const track = label.tracks[label.idx]
     const multi = label.tracks.length > 1
     const playing = !label.audio.paused
@@ -445,7 +491,7 @@ function init() {
       <div class="nft-np-cover" style="${label.cover ? `background-image:url('${esc(label.cover)}')` : ""}"></div>
       <div class="nft-np-txt"><b>${esc(track.title)}</b><small>${esc(label.token.name)}${multi ? ` · ${label.idx + 1}/${label.tracks.length}` : ""}</small></div>
       ${multi ? `<button type="button" class="nft-np-btn" id="npPrev" aria-label="Previous track">${ic("prev")}</button>` : ""}
-      <button type="button" class="nft-np-btn main" id="npPlay" aria-label="${playing ? "Pause" : "Play"}">${ic(playing ? "pause" : "play")}</button>
+      <button type="button" class="nft-np-btn main" id="npPlay" aria-label="${label.buffering ? "Loading" : playing ? "Pause" : "Play"}">${label.buffering ? ic("refresh", "spin") : ic(playing ? "pause" : "play")}</button>
       ${multi ? `<button type="button" class="nft-np-btn" id="npNext" aria-label="Next track">${ic("next")}</button>` : ""}
       <div class="nft-np-bar" id="npBar"><i id="npFill"></i></div>
       <span class="nft-np-time" id="npTime">0:00 / 0:00</span>`

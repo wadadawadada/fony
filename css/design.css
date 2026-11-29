@@ -1253,6 +1253,23 @@ body.glass .center-circle.has-cover::after {
     width: min(110px, calc(66px / var(--ctl-scale, 1)));
     height: min(110px, calc(66px / var(--ctl-scale, 1)));
   }
+
+  /* Stacked layout, controls scaled down by chat-resize.js (--ctl-scale below 1): the pause button on the
+   * cover would shrink with everything else. Grow it as the scale drops: 42px at full size (was 34px), and
+   * about 44-48px on screen at small scales instead of 14-24px. */
+  .player-controls:not(.controls-row) .center-circle.has-cover #playPauseBtn,
+  .player-controls:not(.controls-row) .center-circle.has-disc #playPauseBtn {
+    --btn-size: min(120px, calc(42px + 56px * (1 / var(--ctl-scale, 1) - 1)));
+    width: var(--btn-size);
+    height: var(--btn-size);
+    top: calc(100px - var(--btn-size) / 2);
+    left: calc(100px - var(--btn-size) / 2);
+  }
+
+  body.glass .player-controls:not(.controls-row) .center-circle.has-cover::after {
+    width: min(120px, calc(42px + 56px * (1 / var(--ctl-scale, 1) - 1)));
+    height: min(120px, calc(42px + 56px * (1 / var(--ctl-scale, 1) - 1)));
+  }
   .player-controls.controls-row #ffBtn { order: 1; }
   .player-controls.controls-row #favBtn { order: 2; }
   .player-controls.controls-row .volume-container { order: 3; margin-top: 0; }

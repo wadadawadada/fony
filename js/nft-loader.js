@@ -5,7 +5,7 @@
 const STYLES = [
   "/css/nft-theme.css?v=2",
   "/css/nft.css?v=4",
-  "/css/nft-factory.css?v=27",
+  "/css/nft-factory.css?v=28",
   "/css/nft-about.css?v=12",
   "/css/nft-buttons.css?v=7"
 ]
