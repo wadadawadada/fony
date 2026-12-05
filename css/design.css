@@ -1027,6 +1027,13 @@ body.dark .volume-slider .volume-knob {
 }
 
 /* button tooltips (created in js/player.js) */
+/* data-hint tooltips (js/utils/tip.js) */
+.custom-tooltip.ui-tip {
+  position: fixed;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
 .custom-tooltip {
   font-family: var(--font-ui) !important;
   font-size: var(--text-xs) !important;

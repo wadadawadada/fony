@@ -112,6 +112,34 @@ export function connect(id) {
   return entry.ready;
 }
 
+// "Look again" for a library that is offline or failed.
+export async function retry(id) {
+  const entry = live.get(id);
+  if (!entry) return connect(id);
+  if (entry.retrying) return entry.ready;
+  const torrent = entry.torrent;
+  const busy = [...downloads.keys()].some(key => key.startsWith(id + '/'));
+  entry.since = Date.now(); // shows "connecting…" again
+  // something is already downloaded or awaited: keep it, only ask the trackers again
+  if (!entry.error && (entry.files.size || busy)) {
+    torrent?.discovery?.tracker?.update();
+    changed();
+    return entry.ready;
+  }
+  if (!entry.error && !torrent) return entry.ready; // the library is still loading
+  // nothing to lose: start over, with fresh offers to the trackers
+  entry.retrying = true;
+  entry.error = '';
+  changed();
+  if (torrent && !torrent.destroyed) {
+    const client = await getClient();
+    await client.remove(torrent).catch(() => {});
+  }
+  if (live.get(id) !== entry) return; // removed meanwhile
+  live.delete(id);
+  return connect(id);
+}
+
 export function addRemote({ infoHash, name }) {
   const hash = infoHash.length === 40 ? infoHash.toLowerCase() : infoHash;
   if (listShares().some(s => s.infoHash === hash)) throw new Error('This is your own share');

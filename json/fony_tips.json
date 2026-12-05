@@ -79,6 +79,45 @@
       ]
     },
     {
+      "id": "share",
+      "icon": "🔗",
+      "title": "Share & listen",
+      "summary": "Send your music to another device with a magnet link.",
+      "tips": [
+        {
+          "title": "⚠️ Copyright first",
+          "text": "Share only music you made yourself or are allowed to distribute, for example under a licence that permits it. Buying a track or a CD does not give you the right to pass it on. Sending copyrighted music without permission can break the law where you or the listener live, and the responsibility is yours: FONY stores no files and does not check what is shared."
+        },
+        {
+          "title": "Share your music",
+          "desktop": true,
+          "text": "In [[ui:local|My music]], press the share button on a folder, a playlist or Favorites. You get a link, a QR code and a magnet link."
+        },
+        {
+          "title": "Listen on another device",
+          "text": "Open the link, scan the QR code, or paste the link into “Paste a magnet link to listen” in [[ui:local|My music]]. The music appears as a folder and plays in the usual player, on phones too."
+        },
+        {
+          "title": "Keep the tab open",
+          "desktop": true,
+          "text": "Music goes straight from your browser, so a FONY tab must stay open while someone listens. Shares start again on your next visit, until you stop them."
+        },
+        {
+          "title": "Offline? Tap it",
+          "text": "A shared folder shows whether it is connecting, online or offline. Tap an offline one to look again. Some mobile and office networks block direct connections; try the same Wi-Fi."
+        },
+        {
+          "title": "Stop sharing",
+          "desktop": true,
+          "text": "Open the share screen of a folder and choose Stop sharing, or press Stop all to end everything at once. What listeners have already downloaded stays with them."
+        },
+        {
+          "title": "Who can listen",
+          "text": "Anyone who has the link can listen and download, and peers can see each other’s IP addresses. Send it only to people you trust."
+        }
+      ]
+    },
+    {
       "id": "console",
       "icon": "💬",
       "title": "Console & commands",

@@ -403,28 +403,91 @@ body.dark .local-mode-button.active img {
   color: #00F2B8;
 }
 
-/* Shared library: the dot shows whether the sharing device is reachable */
-#playlist li.local-remote .local-sub::before {
+/* Shared library: the dot shows whether the sharing device is reachable.
+   FONY colours: accent when alive, pink for an error. The text is dimmed by its
+   colour, not by opacity, so the dot keeps full brightness. */
+#playlist li.local-remote .local-sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  opacity: 1;
+  color: color-mix(in srgb, currentColor 65%, transparent);
+  /* mobile.css limits every span in the list, which would squeeze the mark away */
+  flex: none;
+  max-width: none;
+  overflow: visible;
+}
+
+/* every state takes the same box at the right end, so the marks of
+   neighbouring rows stand in one column, centred on each other */
+/* the name takes the free room, so the status always ends at the buttons */
+#playlist li.local-remote .title-ellipsis {
+  max-width: none;
+}
+
+#playlist li.local-remote .local-net {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  max-width: none;
+  overflow: visible;
+}
+
+#playlist li.local-remote .local-net svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+#playlist li.local-remote[data-state="online"] .local-net::after {
   content: "";
-  display: inline-block;
   width: 8px;
   height: 8px;
-  margin-right: 6px;
   border-radius: 50%;
-  background: #8b93a7;
-}
-
-#playlist li.local-remote[data-state="online"] .local-sub::before {
   background: #00F2B8;
+  box-shadow: 0 0 8px #00F2B8;
 }
 
-#playlist li.local-remote[data-state="connecting"] .local-sub::before {
-  background: #ffc857;
-  animation: p2p-pulse 1s ease-in-out infinite alternate;
+/* looking for the sharing device: the signal fills up from the bottom, again and again */
+#playlist li.local-remote[data-state="connecting"] .local-net {
+  color: #00F2B8;
 }
 
+#playlist li.local-remote .local-net .w2,
+#playlist li.local-remote .local-net .w3,
+#playlist li.local-remote .local-net .w4 {
+  animation: 1.2s step-end infinite;
+}
+
+#playlist li.local-remote .local-net .w2 { animation-name: p2p-fill-2; }
+#playlist li.local-remote .local-net .w3 { animation-name: p2p-fill-3; }
+#playlist li.local-remote .local-net .w4 { animation-name: p2p-fill-4; }
+
+@keyframes p2p-fill-2 {
+  0% { opacity: 0.2; }
+  25%, 100% { opacity: 1; }
+}
+
+@keyframes p2p-fill-3 {
+  0% { opacity: 0.2; }
+  50%, 100% { opacity: 1; }
+}
+
+@keyframes p2p-fill-4 {
+  0% { opacity: 0.2; }
+  75%, 100% { opacity: 1; }
+}
+
+/* an error keeps its message, with a dot before it */
 #playlist li.local-remote[data-state="error"] .local-sub::before {
-  background: #ff5470;
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ff5c8a;
 }
 
 @keyframes p2p-pulse {
@@ -450,7 +513,7 @@ body.dark .local-mode-button.active img {
 
 @media (max-width: 768px) {
   /* room for the name and the status: a tap opens the folder, only "remove" stays */
-  #playlist li.local-remote .local-act:not([title="Remove shared library"]) {
+  #playlist li.local-remote .local-act:not([aria-label="Remove shared library"]) {
     display: none;
   }
 }
@@ -621,11 +684,13 @@ body.dark .local-mode-button.active img {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #ffc857;
+  background: #00F2B8;
+  animation: p2p-pulse 0.7s ease-in-out infinite alternate;
 }
 
 .p2p-status.on::before {
-  background: #00F2B8;
+  box-shadow: 0 0 8px #00F2B8;
+  animation: none;
 }
 
 .p2p-qr {

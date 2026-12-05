@@ -39,6 +39,43 @@
       "content": "To begin, simply select a genre and browse its list of internet radio stations, then use the playback controls to start listening — no account needed. Open the Nostr button in the top bar if you'd like to share your favorites or discover other people's lists. Open the chat console any time for AI-powered discovery commands and a rotating tips walkthrough on first use."
     },
     {
+      "id": "my-music",
+      "title": "My Music",
+      "content": "My music plays audio from your own computer in the same player as the radio. Open it with the folder button in the top bar.",
+      "items": [
+        "Folders: add them with the picker or by dragging them onto the list (desktop Chrome, Edge, Opera, or Brave with folder access turned on).",
+        "Playing: browse with breadcrumbs, play a track, a folder with its subfolders or a playlist, and click the active track to seek.",
+        "Playlists: create, rename and reorder your own, stored in your browser.",
+        "Privacy: files are never copied or uploaded; only the text “Artist - Title” is sent to look up cover art."
+      ]
+    },
+    {
+      "id": "sharing",
+      "title": "Sharing Music by Magnet Link",
+      "content": "You can listen to your music on another device, or let a friend listen, through a magnet link. The files go directly from your browser to the listener (WebTorrent over WebRTC); FONY does not upload or store them.",
+      "items": [
+        "How to share: press the share button on a folder, playlist or Favorites in My music. You get a link, a QR code and a magnet link. Sharing your own folders needs the desktop browsers listed under My Music.",
+        "How to listen: open the link, scan the QR code, or paste the link into “Paste a magnet link to listen” in My music. The music appears next to your folders and works like one. Listening works on phones too.",
+        "Stay online: a FONY tab must stay open on the sharing device. Shares start again on your next visit; if the browser no longer allows reading the folder, the share is paused until you click it.",
+        "Status: a shared folder shows connecting, online or offline. Click an offline one to look again.",
+        "Stopping: stop one share from its share screen, or use Stop all. Stopping does not recall what was already downloaded.",
+        "New link: unchanged music keeps the same link; if files were added, removed or edited, you get a new one.",
+        "Downloads: a track is downloaded when it is first played and kept in memory only, until the page is closed.",
+        "Limitations: there is no relay server, so some mobile and office networks cannot connect. Ordinary torrent programs cannot connect either, only browsers.",
+        "Who can listen: anyone with the link can listen and download, and peers can see each other’s IP addresses."
+      ]
+    },
+    {
+      "id": "copyright",
+      "title": "Copyright and Your Responsibility",
+      "content": "Share only music you made yourself or are allowed to distribute, for example under a licence that permits it. Buying a track or a CD does not give you the right to pass it on. Sending copyrighted music without permission can break the law where you or the listener live, and the responsibility is yours: FONY stores no files and does not check what is shared.",
+      "items": [
+        "Fine to share: your own recordings, music in the public domain, and music whose licence or owner allows you to distribute it.",
+        "Not fine without permission: commercial releases you bought, ripped or downloaded.",
+        "Links: a link can be forwarded by anyone who has it, so treat sharing as publishing."
+      ]
+    },
+    {
       "id": "chat-commands",
       "title": "Chat Commands",
       "commands": [

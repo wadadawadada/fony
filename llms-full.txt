@@ -68,7 +68,7 @@ African, Alternative, Asian, Balkans, Blues, Caribbean, Chillout, China, Chiptun
 - Privacy: files are never copied or uploaded. Playback uses temporary in-memory links to files with read-only access. Only the text "Artist - Title" is sent to look up cover art.
 - Desktop only, and needs the File System Access API: Chrome, Edge, Opera or Brave. Not available in Firefox, Safari or on phones. Favorites stay radio-only.
 
-Peer-to-peer sharing: a folder or playlist in My music can be shared as a magnet link (WebTorrent, direct between browsers, the sharing tab must stay open). The other device pastes or opens the link and the music appears in its own My music, phones included.
+Peer-to-peer sharing: a folder or playlist in My music can be shared as a magnet link (WebTorrent, direct between browsers, the sharing tab must stay open). The other device pastes or opens the link and the music appears in its own My music, phones included. Users may share only music they have the right to distribute and are responsible for it.
 
 ## Nostr (optional social layer)
 

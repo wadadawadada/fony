@@ -4,6 +4,7 @@ import * as lib from './local-library.js';
 import { listShares, getShare, shareKey, stopShare, stopSharesOf } from './p2p/share.js';
 import { shareFlow, closeShareSheet, confirmStopAll } from './p2p/share-ui.js';
 import * as remote from './p2p/remote.js';
+import { setTip } from './utils/tip.js';
 import { parseMagnet, formatSize } from './p2p/webtorrent.js';
 
 const svg = d => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
@@ -161,8 +162,7 @@ function pickPlaylist(anchor, getTracks) {
 function actionBtn(icon, title, fn) {
   const b = el('button', 'local-act', icon);
   b.type = 'button';
-  b.title = title;
-  b.setAttribute('aria-label', title);
+  setTip(b, title);
   b.onclick = e => {
     e.stopPropagation();
     fn(b, e);
@@ -355,7 +355,7 @@ function trackRow(st, index, queueFn, extraActions = []) {
     li._probed = !lib.notHereYet(st);
     li.classList.toggle('p2p-missing', !li._probed);
   }
-  if (lib.isFavorite(st)) li.querySelector('.local-act[title="Favorite"]')?.classList.add('fav-on');
+  if (lib.isFavorite(st)) li.querySelector('.local-act[aria-label="Favorite"]')?.classList.add('fav-on');
   return li;
 }
 
@@ -440,7 +440,7 @@ function markShared(li, source) {
   const share = getShare(shareKey(source));
   if (!share) return li;
   const badge = el('span', 'local-shared-badge' + (share.status === 'active' ? ' on' : ''), ICON.share);
-  badge.title = share.status === 'active' ? 'Shared' : 'Sharing is paused';
+  setTip(badge, share.status === 'active' ? 'Shared' : 'Sharing is paused');
   li.querySelector('.title-ellipsis').after(badge);
   return li;
 }
@@ -512,8 +512,7 @@ function magnetRow() {
   input.setAttribute('aria-label', 'Magnet link');
   const add = el('button', 'local-magnet-btn', ICON.plus);
   add.type = 'button';
-  add.title = 'Add shared library';
-  add.setAttribute('aria-label', add.title);
+  setTip(add, 'Add shared library');
   const submit = () => {
     if (!input.value.trim()) { input.focus(); return; }
     if (addShared(input.value)) input.value = '';
@@ -546,12 +545,30 @@ export function addShared(text) {
   return true;
 }
 
-function remoteLabel(s) {
-  const count = s.tracks ? `${s.tracks} track${s.tracks === 1 ? '' : 's'} · ` : '';
-  if (s.state === 'online') return count + (s.speed > 1000 ? `${formatSize(s.speed)}/s` : 'online');
-  if (s.state === 'connecting') return count + 'connecting…';
-  if (s.state === 'error') return s.error;
-  return count + 'offline';
+// The state is a mark after the track count: a lit dot when online, icons otherwise.
+const REMOTE_ICON = {
+  online: { hint: 'Online', icon: '' },
+  connecting: { hint: 'Connecting…', // the four parts light up one after another (css/local.css)
+    icon: svg('<path class="w1" d="M12 19.5h.01"/><path class="w2" d="M8.5 16a5 5 0 0 1 7 0"/><path class="w3" d="M5 12.5a10 10 0 0 1 14 0"/><path class="w4" d="M2 9a15 15 0 0 1 20 0"/>') },
+  offline: { hint: 'Offline · click to look again', icon: svg('<path d="M5 12.5a10 10 0 0 1 5.2-2.7"/><path d="M19 12.5a10 10 0 0 0-2-1.5"/><path d="M8.5 16a5 5 0 0 1 7 0"/><path d="M12 19.5h.01"/><path d="M2 9a15 15 0 0 1 4.2-2.7"/><path d="M22 9a15 15 0 0 0-11.3-3.8"/><path d="M3 3l18 18"/>') }
+};
+
+function paintRemoteStatus(sub, s) {
+  const count = s.tracks ? `${s.tracks} track${s.tracks === 1 ? '' : 's'}` : '';
+  const mark = REMOTE_ICON[s.state];
+  let text = s.error || '';
+  // while a track is downloading, its speed stands next to the count
+  if (mark) text = [count, s.state === 'online' && s.speed > 1000 ? `${formatSize(s.speed)}/s` : ''].filter(Boolean).join(' · ');
+  // repaint only on a change: it runs every second, under the pointer too
+  const key = `${s.state}|${text}`;
+  if (sub.dataset.key === key) return;
+  sub.dataset.key = key;
+  sub.textContent = text;
+  if (!mark) return;
+  const icon = el('span', 'local-net', mark.icon);
+  setTip(icon, mark.hint);
+  icon.setAttribute('role', 'img');
+  sub.appendChild(icon);
 }
 
 function remoteRootRow(first) {
@@ -563,7 +580,14 @@ function remoteRootRow(first) {
     cls: 'local-big local-remote',
     sub: ' ',
     onClick: () => {
-      if (!remote.status(root.id).tracks) { toast('Still looking for the sharing device'); return; }
+      const s = remote.status(root.id);
+      const down = s.state === 'offline' || s.state === 'error';
+      if (down) remote.retry(root.id).catch(() => {});
+      if (!s.tracks) {
+        // the row itself already says "connecting…" after a retry
+        if (!down) toast('Still looking for the sharing device');
+        return;
+      }
       setView({ kind: 'dir', rootId: root.id, path: [] });
     },
     actions: [
@@ -586,9 +610,7 @@ function remoteRootRow(first) {
     root = remote.remoteRoots().find(r => r.id === root.id) || root;
     const s = remote.status(root.id);
     li.dataset.state = s.state;
-    const sub = li.querySelector('.local-sub');
-    const text = remoteLabel(s);
-    if (sub.textContent !== text) sub.textContent = text;
+    paintRemoteStatus(li.querySelector('.local-sub'), s);
     const name = li.querySelector('.title-ellipsis');
     if (name.textContent !== root.name) name.textContent = root.name;
   };
@@ -868,8 +890,7 @@ function openLightbox(root, dirPath, names, start) {
   const next = el('button', 'local-lightbox-nav next', '›');
   const x = el('button', 'local-lightbox-close', '&times;');
   x.type = 'button';
-  x.title = 'Close';
-  x.setAttribute('aria-label', 'Close');
+  setTip(x, 'Close');
   box.append(img, cap, prev, next, x);
 
   const close = () => {
@@ -910,7 +931,7 @@ function albumHeadRow(root, path, names, listing) {
 
   const art = el('button', 'local-albumhead-art');
   art.type = 'button';
-  art.title = names.length > 1 ? `${names.length} pictures · click to view` : 'Click to view';
+  setTip(art, names.length > 1 ? `${names.length} pictures · click to view` : 'Click to view');
   art.onclick = () => openLightbox(root, path, names, 0);
 
   const text = el('div', 'local-albumhead-text');
@@ -1048,7 +1069,7 @@ async function playlistRows() {
       [ICON.trash, 'Remove from playlist', () => { lib.removeTrack(pl.id, e.index); render(); }]
     ]);
     // "Add to playlist" makes little sense inside a playlist; swap it for reorder/remove.
-    li.querySelector('.local-act[title="Add to playlist"]')?.remove();
+    li.querySelector('.local-act[aria-label="Add to playlist"]')?.remove();
     rows.push(li);
   });
   if (!shown.length) {

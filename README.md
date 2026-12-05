@@ -102,11 +102,17 @@ The event formats FONY publishes and reads are documented in [docs/nostr-events.
 
 ### Sharing your music
 
+> **⚠️ Copyright.** Share only music you made yourself or are allowed to distribute, for example under a licence that permits it. Buying a track or a CD does not give you the right to pass it on. Sending copyrighted music without permission can break the law where you or the listener live, and the responsibility is yours: FONY stores no files and does not check what is shared.
+
+**To share:** open My music and press the share button on a folder, a playlist or Favorites. You get a link, a QR code and a magnet link.
+
+**To listen:** open the link, scan the QR code, or paste the link into *Paste a magnet link to listen* in My music. This works on phones too.
+
 - Music goes straight from your browser to the listener over [WebTorrent](https://webtorrent.io) (WebRTC). Pieces are read from the files on disk; FONY uploads and stores nothing.
 - **Music is available while a FONY tab is open.** What you share is remembered on this device and starts again on the next visit; if the browser no longer allows reading the folder, the share waits as *paused* until you click it. Shared folders and playlists carry a mark, and **Stop all** ends everything at once.
 - Unchanged music keeps the same link. If files were added, removed or edited, the link changes the next time the share starts (it is marked *new link*).
 - **Anyone with the link can listen and download**, and peers can see each other's IP addresses. Stopping a share does not recall what was already downloaded.
-- A shared library behaves like a folder: browse, search, play, add to favorites and playlists. Its dot shows the state: connecting, online or offline.
+- A shared library behaves like a folder: browse, search, play, add to favorites and playlists. A mark next to its name shows the state: connecting, online or offline; a click on an offline one looks for the sharing device again.
 - A track is downloaded when it is first played (the next one ahead of time), so large lossless files take a while to start. Downloads are kept in memory only, until the page is closed.
 - Peers find each other through public WebSocket trackers. There is no TURN relay, so some mobile and office networks cannot connect.
 - Only browser (WebRTC) peers can connect: an ordinary desktop torrent client will not find the sharing tab through the magnet link.
@@ -226,6 +232,7 @@ Then open the served URL in your browser. AI console, Discogs lookups, and strea
 
 ## License & Trademark
 
+- FONY does not host the music people play from their own computers or share with each other. Whoever shares it is responsible for having the right to do so — see [Sharing your music](#sharing-your-music).
 - Code is licensed under **AGPL-3.0** — see [LICENSE](LICENSE). If you host a modified version, you must make your source available to its users.
 - The **FONY name, logo, and original visual/UI design** are trademarked by Block Ark Studios and are **not** covered by the AGPL grant — see [TRADEMARK.md](TRADEMARK.md). Forks must rebrand unless given written permission; referring to your fork as "based on FONY" is fine.
 - See [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for community guidelines.
