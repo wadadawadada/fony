@@ -1,6 +1,10 @@
-// Explorer UI for the "Local" mode: root folders, sub-folder navigation and
+// Explorer UI for the "My music" mode: root folders, sub-folder navigation and
 // custom playlists, rendered into the shared #playlist list.
 import * as lib from './local-library.js';
+import { listShares, stopShare } from './p2p/share.js';
+import { shareFlow, showShare } from './p2p/share-ui.js';
+import * as remote from './p2p/remote.js';
+import { parseMagnet, formatSize } from './p2p/webtorrent.js';
 
 const svg = d => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const ICON = {
@@ -16,7 +20,10 @@ const ICON = {
   down: svg('<path d="M6 9l6 6 6-6"/>'),
   heart: svg('<path d="M12 20.5s-7.5-4.6-9.2-9.2C1.6 8 3.4 5 6.6 5c1.9 0 3.5 1 5.4 3 1.9-2 3.5-3 5.4-3 3.2 0 5 3 3.8 6.3-1.7 4.6-9.2 9.2-9.2 9.2z"/>'),
   heartFill: svg('<path fill="currentColor" d="M12 20.5s-7.5-4.6-9.2-9.2C1.6 8 3.4 5 6.6 5c1.9 0 3.5 1 5.4 3 1.9-2 3.5-3 5.4-3 3.2 0 5 3 3.8 6.3-1.7 4.6-9.2 9.2-9.2 9.2z"/>'),
-  lock: svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>')
+  lock: svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
+  share: svg('<circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/>'),
+  stop: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
+  link: svg('<path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/>')
 };
 
 let ctx = null;
@@ -233,12 +240,12 @@ function sectionRow(text) {
   return li;
 }
 
-function dropZoneRow(big) {
-  const li = el('li', 'local-drop' + (big ? ' big' : ''));
-  li.innerHTML = `<span class="local-drop-plus">+</span><span class="local-drop-text"></span>`;
-  li.querySelector('.local-drop-text').textContent = big
-    ? 'Drop a music folder here, or click to choose one'
-    : 'Drop another folder here, or click to add';
+function dropZoneRow(first) {
+  const li = el('li', 'local-drop');
+  li.innerHTML = `<span class="local-drop-text"></span><span class="local-pill-kind">${ICON.folder}</span><span class="local-drop-plus">${ICON.plus}</span>`;
+  li.querySelector('.local-drop-text').textContent = first
+    ? 'Drop a music folder or click to choose'
+    : 'Drop another folder or click to add';
   li.onclick = addFolderFromPicker;
   return li;
 }
@@ -342,6 +349,11 @@ function trackRow(st, index, queueFn, extraActions = []) {
   li._station = st;
   li.appendChild(el('span', 'local-dur'));
   if (st.url === window.currentStationUrl) li.classList.add('active');
+  if (remote.isRemoteId(st.rootId)) {
+    li.classList.add('p2p');
+    li._probed = !lib.notHereYet(st);
+    li.classList.toggle('p2p-missing', !li._probed);
+  }
   if (lib.isFavorite(st)) li.querySelector('.local-act[title="Favorite"]')?.classList.add('fav-on');
   return li;
 }
@@ -386,15 +398,237 @@ function watchDurations() {
   ctx.list.querySelectorAll('li.local-track').forEach(li => durationObserver.observe(li));
 }
 
+// ---- peer-to-peer sharing ---------------------------------------------
+
+// Only music from this computer can be shared: a received track would have to be downloaded first.
+const ownOnly = (root, action) => (root.remote ? [] : [action]);
+
+function shareFolder(root, path) {
+  return shareFlow({
+    key: `dir:${root.id}/${path.join('/')}`,
+    label: path.length ? path[path.length - 1] : root.name,
+    getTracks: async () => {
+      if (!(await lib.hasAccess(root)) && !(await lib.requestAccess(root))) throw new Error('No access to folder');
+      const tracks = await lib.walkTracks(root, path);
+      return tracks.map(t => ({ ...t, name: t.path.slice(path.length).join('/') }));
+    }
+  });
+}
+
+// Playlists and favorites: a flat list, numbered to keep the order.
+function shareList(key, label, all) {
+  const tracks = all.filter(t => !remote.isRemoteId(t.rootId));
+  if (!tracks.length) { toast('Only music from this computer can be shared'); return; }
+  return shareFlow({
+    key,
+    label,
+    getTracks: async () => tracks.map((t, i) => ({
+      rootId: t.rootId,
+      path: t.path,
+      name: `${String(i + 1).padStart(3, '0')} - ${t.path[t.path.length - 1]}`
+    }))
+  });
+}
+
+function sharePlaylist(id) {
+  const pl = lib.getPlaylist(id);
+  if (!pl || !pl.tracks.length) { toast('Playlist is empty'); return; }
+  return shareList(`playlist:${pl.id}`, pl.name, pl.tracks);
+}
+
+function shareFavorites() {
+  const favs = lib.loadFavorites();
+  if (!favs.length) { toast('No favorites yet'); return; }
+  return shareList('favorites', 'Favorites', favs);
+}
+
+function shareSub(share) {
+  const n = share.peers;
+  return n ? `${n} listener${n === 1 ? '' : 's'}` : 'waiting';
+}
+
+function sharingRows() {
+  const rows = listShares().length ? [sectionRow('Sharing')] : [];
+  for (const share of listShares()) {
+    const li = row({
+      icon: ICON.share,
+      label: share.label,
+      sub: shareSub(share),
+      cls: 'local-big',
+      onClick: () => showShare(share),
+      actions: [
+        [ICON.link, 'Link and QR code', () => showShare(share)],
+        [ICON.stop, 'Stop sharing', () => stopShare(share.key)]
+      ]
+    });
+    li.dataset.share = share.key;
+    rows.push(li);
+  }
+  return rows;
+}
+
+// ---- libraries opened by a magnet link ---------------------------------
+
+// The field keeps its element (and what is typed in it) across redraws.
+let magnetLi = null;
+
+function magnetRow() {
+  if (magnetLi) return magnetLi;
+  magnetLi = el('li', 'local-magnet');
+  const input = el('input', 'local-magnet-input');
+  input.type = 'text';
+  input.placeholder = 'Paste a magnet link to listen';
+  input.autocomplete = 'off';
+  input.spellcheck = false;
+  input.setAttribute('aria-label', 'Magnet link');
+  const add = el('button', 'local-magnet-btn', ICON.plus);
+  add.type = 'button';
+  add.title = 'Add shared library';
+  add.setAttribute('aria-label', add.title);
+  const submit = () => {
+    if (!input.value.trim()) { input.focus(); return; }
+    if (addShared(input.value)) input.value = '';
+  };
+  add.onclick = submit;
+  input.onkeydown = e => {
+    e.stopPropagation();
+    if (e.key === 'Enter') submit();
+  };
+  // a pasted link is added right away
+  input.onpaste = () => setTimeout(() => { if (parseMagnet(input.value)) submit(); }, 0);
+  magnetLi.append(input, el('span', 'local-pill-kind', ICON.link), add);
+  return magnetLi;
+}
+
+// Returns true when the text was a magnet link and the library is now listed.
+export function addShared(text) {
+  const parsed = parseMagnet(text);
+  if (!parsed) { toast('That does not look like a magnet link'); return false; }
+  try {
+    // a new library simply appears in the list; only a repeat needs saying
+    const { root, existed } = remote.addRemote(parsed);
+    if (existed) toast(`“${root.name}” is already in the library`);
+  } catch (err) {
+    toast(err.message);
+    return false;
+  }
+  if (view.kind === 'home') render();
+  else setView({ kind: 'home' });
+  return true;
+}
+
+function remoteLabel(s) {
+  const count = s.tracks ? `${s.tracks} track${s.tracks === 1 ? '' : 's'} · ` : '';
+  if (s.state === 'online') return count + (s.speed > 1000 ? `${formatSize(s.speed)}/s` : 'online');
+  if (s.state === 'connecting') return count + 'connecting…';
+  if (s.state === 'error') return s.error;
+  return count + 'offline';
+}
+
+function remoteRootRow(first) {
+  // the name and file list arrive later, from the sharing device
+  let root = first;
+  const li = row({
+    icon: ICON.link,
+    label: root.name,
+    cls: 'local-big local-remote',
+    sub: ' ',
+    onClick: () => {
+      if (!remote.status(root.id).tracks) { toast('Still looking for the sharing device'); return; }
+      setView({ kind: 'dir', rootId: root.id, path: [] });
+    },
+    actions: [
+      [ICON.play, 'Play folder', () => playFolder(root, [])],
+      [ICON.list, 'Add folder to playlist', b => pickPlaylist(b, () => lib.walkTracks(root, []))],
+      [ICON.trash, 'Remove shared library', async () => {
+        const ok = await confirmDialog({
+          title: 'Remove shared library?',
+          text: `“${root.name}” will be removed from your library. You can add it again with its link.`,
+          okLabel: 'Remove'
+        });
+        if (!ok) return;
+        await lib.removeRoot(root.id);
+        render();
+      }]
+    ]
+  });
+  li.dataset.remote = root.id;
+  li._paint = () => {
+    root = remote.remoteRoots().find(r => r.id === root.id) || root;
+    const s = remote.status(root.id);
+    li.dataset.state = s.state;
+    const sub = li.querySelector('.local-sub');
+    const text = remoteLabel(s);
+    if (sub.textContent !== text) sub.textContent = text;
+    const name = li.querySelector('.title-ellipsis');
+    if (name.textContent !== root.name) name.textContent = root.name;
+  };
+  li._paint();
+  return li;
+}
+
+// Download state of a shared track on screen.
+function paintRemoteTrack(li) {
+  const st = li._station;
+  const done = remote.progress(st.rootId, st.path);
+  const loading = done < 1 && remote.isDownloading(st.rootId, st.path);
+  li.classList.toggle('p2p-loading', loading);
+  li.classList.toggle('p2p-missing', done < 1 && !loading && !li._probed);
+  const cell = li.querySelector('.local-dur');
+  if (!cell) return;
+  if (loading) {
+    cell.textContent = `${Math.floor(done * 100)}%`;
+  } else if (done === 1 && !li._probed) {
+    // arrived: now its length and tags can be read
+    li._probed = true;
+    cell.textContent = '';
+    durationQueue.push(li);
+    pumpDurations();
+  }
+}
+
+// Status updates of shared libraries (once a second): repaint in place, redraw
+// the folder on screen only when its file list has just arrived.
+let remoteSeen = '';
+function onRemoteChanged() {
+  if (!ctx) return;
+  const known = remote.remoteRoots().map(r => `${r.id}:${remote.status(r.id).tracks}`).join();
+  if (known !== remoteSeen) {
+    remoteSeen = known;
+    if (view.kind === 'dir' && remote.isRemoteId(view.rootId)) render();
+  }
+  ctx.list.querySelectorAll('li[data-remote]').forEach(li => li._paint());
+  ctx.list.querySelectorAll('li.local-track.p2p').forEach(paintRemoteTrack);
+}
+
+// A listener came or went: update the counters in place, redraw if the list itself changed.
+function onSharesChanged() {
+  if (!ctx || view.kind !== 'home' || query) return;
+  const shown = [...ctx.list.querySelectorAll('li[data-share]')];
+  const shares = listShares();
+  if (shown.length !== shares.length || shares.some((s, i) => shown[i].dataset.share !== s.key)) { render(); return; }
+  shares.forEach((s, i) => {
+    const sub = shown[i].querySelector('.local-sub');
+    if (sub) sub.textContent = shareSub(s);
+  });
+}
+
 // ---- views ------------------------------------------------------------
 
 async function homeRows() {
   const rows = [];
   const roots = await lib.listRoots();
+  const canAdd = lib.isLocalSupported();
+  const hasDisk = roots.some(r => !r.remote);
   rows.push(sectionRow('Folders'));
-  if (!roots.length) rows.push(dropZoneRow(true));
+  if (canAdd && !roots.length) rows.push(dropZoneRow(true));
   const shownRoots = roots.filter(r => matches(r.name));
   for (const root of shownRoots) {
+    if (root.remote) {
+      remote.connect(root.id).catch(() => {});
+      rows.push(remoteRootRow(root));
+      continue;
+    }
     const granted = await lib.hasAccess(root);
     rows.push(row({
       icon: granted ? ICON.folder : ICON.lock,
@@ -408,6 +642,7 @@ async function homeRows() {
       actions: [
         [ICON.play, 'Play folder', () => playFolder(root, [])],
         [ICON.list, 'Add folder to playlist', b => pickPlaylist(b, () => lib.walkTracks(root, []))],
+        [ICON.share, 'Share folder', () => shareFolder(root, [])],
         [ICON.trash, 'Remove folder from library', async () => {
           const ok = await confirmDialog({
             title: 'Remove folder?',
@@ -423,7 +658,11 @@ async function homeRows() {
   }
 
   // With folders present, the compact drop zone sits under the last folder.
-  if (roots.length) rows.push(dropZoneRow(false));
+  if (canAdd && roots.length) rows.push(dropZoneRow(!hasDisk));
+  if (!canAdd && window.innerWidth > 768) {
+    rows.push(noticeRow('This browser cannot open folders from your computer. Click to see how to fix it.', showUnsupportedDialog));
+  }
+  if (!query) rows.push(magnetRow());
 
   rows.push(sectionRow('Playlists'));
   const favs = lib.loadFavorites();
@@ -434,7 +673,10 @@ async function homeRows() {
       sub: `${favs.length} track${favs.length === 1 ? '' : 's'}`,
       cls: 'local-fav-row local-big',
       onClick: () => setView({ kind: 'favorites' }),
-      actions: [[ICON.play, 'Play favorites', () => playFavorites()]]
+      actions: [
+        [ICON.play, 'Play favorites', () => playFavorites()],
+        [ICON.share, 'Share favorites', () => shareFavorites()]
+      ]
     }));
   }
   const playlists = lib.loadPlaylists().filter(p => matches(p.name));
@@ -447,6 +689,7 @@ async function homeRows() {
       onClick: () => setView({ kind: 'playlist', id: pl.id }),
       actions: [
         [ICON.play, 'Play playlist', () => playPlaylist(pl.id)],
+        [ICON.share, 'Share playlist', () => sharePlaylist(pl.id)],
         [ICON.edit, 'Rename', async b => {
           const name = await askName(b, { title: 'Rename playlist', value: pl.name });
           if (name) { lib.renamePlaylist(pl.id, name); render(); }
@@ -467,6 +710,7 @@ async function homeRows() {
     }
   });
   rows.push(newRow);
+  if (!query) rows.push(...sharingRows());
   return rows;
 }
 
@@ -482,8 +726,10 @@ async function dirRows() {
   });
   const head = crumbsRow(crumbs, [
     [ICON.play, 'Play this folder (incl. subfolders)', () => playFolder(root, view.path)],
-    [ICON.list, 'Add this folder to playlist', b => pickPlaylist(b, () => lib.walkTracks(root, view.path))]
+    [ICON.list, 'Add this folder to playlist', b => pickPlaylist(b, () => lib.walkTracks(root, view.path))],
+    ...ownOnly(root, [ICON.share, 'Share this folder', () => shareFolder(root, view.path)])
   ]);
+  if (root.remote) remote.connect(root.id).catch(() => {});
 
   if (!(await lib.hasAccess(root))) {
     return [head, noticeRow('Browser access to this folder expired. Click to allow it again.', async () => {
@@ -524,7 +770,8 @@ async function dirRows() {
       onClick: () => setView({ kind: 'dir', rootId: root.id, path }),
       actions: [
         [ICON.play, 'Play folder', () => playFolder(root, path)],
-        [ICON.list, 'Add folder to playlist', b => pickPlaylist(b, () => lib.walkTracks(root, path))]
+        [ICON.list, 'Add folder to playlist', b => pickPlaylist(b, () => lib.walkTracks(root, path))],
+        ...ownOnly(root, [ICON.share, 'Share folder', () => shareFolder(root, path)])
       ]
     }));
   }
@@ -541,7 +788,7 @@ async function dirRows() {
 
 const ART_DIR = /^(images?|imgs?|pictures?|pics?|photos?|art|artworks?|covers?|scans?|booklets?|extras?)$/i;
 // Thumbnails are kept between renders (a render happens on every favourite toggle etc.),
-// so big scans are not decoded again; only leaving Local mode frees them.
+// so big scans are not decoded again; only leaving My music frees them.
 const THUMB_CACHE_MAX = 80;
 const thumbCache = new Map();
 
@@ -748,6 +995,7 @@ async function playlistRows() {
     [{ label: 'Library', onClick: () => setView({ kind: 'home' }) }, { label: pl.name }],
     [
       [ICON.play, 'Play playlist', () => playPlaylist(pl.id)],
+      [ICON.share, 'Share playlist', () => sharePlaylist(pl.id)],
       [ICON.edit, 'Rename', async b => {
         const name = await askName(b, { title: 'Rename playlist', value: pl.name });
         if (name) { lib.renamePlaylist(pl.id, name); render(); }
@@ -782,7 +1030,10 @@ async function favoritesRows() {
   const rootName = id => (roots.find(r => r.id === id) || {}).name || '';
   const rows = [crumbsRow(
     [{ label: 'Library', onClick: () => setView({ kind: 'home' }) }, { label: 'Favorites' }],
-    [[ICON.play, 'Play favorites', () => playFavorites()]]
+    [
+      [ICON.play, 'Play favorites', () => playFavorites()],
+      [ICON.share, 'Share favorites', () => shareFavorites()]
+    ]
   )];
   const shown = lib.loadFavorites()
     .map(t => lib.makeStation(t, rootName(t.rootId)))
@@ -905,6 +1156,8 @@ export function enterLocalMode(context) {
     addBtn.onclick = () => setView({ kind: 'home' });
   }
   document.addEventListener('localFavoritesChanged', onFavoritesChanged);
+  document.addEventListener('localSharesChanged', onSharesChanged);
+  document.addEventListener('p2pChanged', onRemoteChanged);
   if (ctx.scroller) {
     ctx.scroller.addEventListener('dragover', onDragOver);
     ctx.scroller.addEventListener('dragleave', onDragLeave);
@@ -969,6 +1222,8 @@ export function leaveLocalMode(keepTrack = false) {
   durationObserver = null;
   durationQueue = [];
   document.removeEventListener('localFavoritesChanged', onFavoritesChanged);
+  document.removeEventListener('localSharesChanged', onSharesChanged);
+  document.removeEventListener('p2pChanged', onRemoteChanged);
   if (ctx && ctx.scroller) {
     ctx.scroller.removeEventListener('dragover', onDragOver);
     ctx.scroller.removeEventListener('dragleave', onDragLeave);
@@ -1031,8 +1286,8 @@ async function describeUnsupported() {
   }
   if (/firefox/i.test(ua) || (/safari/i.test(ua) && !/chrome|chromium|crios|edg|opr/i.test(ua))) {
     return {
-      title: 'Local files need a different browser',
-      intro: 'Firefox and Safari can’t give websites access to folders on your computer. Open FONY in Chrome, Edge, Opera or Brave to use Local mode.',
+      title: 'My music folders need a different browser',
+      intro: 'Firefox and Safari can’t give websites access to folders on your computer. Open FONY in Chrome, Edge, Opera or Brave to add folders to My music.',
       steps: []
     };
   }

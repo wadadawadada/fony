@@ -895,7 +895,7 @@ function init() {
           <input class="nft-input" id="relArtist" value="${esc(rel.artist)}" placeholder="Artist" aria-label="Artist">
           <div class="nft-actions tight">
             <button type="button" class="nft-btn small ghost" id="nftCoverBrowse">${ic("image")} Image</button>
-            <button type="button" class="nft-btn small ghost" id="nftCoverLocal" ${localAvailable() ? "" : "disabled title=\"Local Files needs a desktop Chromium browser\""}>${ic("folder")} Local</button>
+            <button type="button" class="nft-btn small ghost" id="nftCoverLocal" ${localAvailable() ? "" : "disabled title=\"My music folders need a desktop Chromium browser\""}>${ic("folder")} My music</button>
             ${rel.cover ? `<button type="button" class="nft-btn small ghost" id="nftCoverClear" aria-label="Remove the cover">${ic("close")}</button>` : ""}
           </div>
         </div>
@@ -904,7 +904,7 @@ function init() {
         <div class="nft-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
         <span><b>Drop tracks here</b> <small>one or many</small></span>
         <button type="button" class="nft-btn small" id="nftAddAudio">${ic("upload")} Browse</button>
-        <button type="button" class="nft-btn small ghost" id="nftAddLocal" ${localAvailable() ? "" : "disabled title=\"Local Files needs a desktop Chromium browser\""}>${ic("folder")} Local Files</button>
+        <button type="button" class="nft-btn small ghost" id="nftAddLocal" ${localAvailable() ? "" : "disabled title=\"My music folders need a desktop Chromium browser\""}>${ic("folder")} My music</button>
       </div>
       <ol class="nft-tracks" id="nftTracks"></ol>
       ${tracks.length ? "" : `<div class="nft-tracks-empty">${ic("music")}<p>Your tracklist will show up here</p><small>The order you set is the order of the playlist</small></div>`}`

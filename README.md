@@ -14,7 +14,7 @@
   - [Radio Streaming](#radio-streaming)
   - [Genres & Playlists](#genres--playlists)
   - [Nostr — Social Radio](#nostr--social-radio)
-  - [Local Files](#local-files)
+  - [My Music](#my-music)
   - [AI Console](#ai-console)
   - [Now Playing & Metadata](#now-playing--metadata)
   - [Equalizer & Visualizers](#equalizer--visualizers)
@@ -72,7 +72,7 @@ Click the **Nostr icon** in the top bar to open Nostr mode. If you are not signe
 - **Browse, Tune In, Import.** Open a list — from Shared, Discover, a pasted link or an `npub` — and click a station (anywhere on its card) to **Tune In**; you stay on the list and ⏮ ⏭ move through it. **Import** copies the stations into your Favorites without duplicates (stations are matched by host, port and path, so `http`/`https`, `www.` and trailing-slash variants count as the same station).
 - **Follow people on Nostr.** Open any profile (from *New on FONY*, a list, a pasted `npub`) and press *Follow* to add them to your real Nostr follow list (kind 3), visible in every Nostr app; *Following* removes them. The follow list is rebuilt from your newest one with every tag kept, and nothing is published if it cannot be read from the relays first.
 - **Follow Playlist.** Follow a list to keep it in *Following*; FONY checks the relays in the background and marks lists with a new version **New**. Lists are cached locally, so a followed list still opens when relays are down.
-- **Now Listening** (NIP-38, `kind:30315`). Off by default; switch it on in *Profile*. FONY then publishes the current station and track title — in any mode except Local files, which is never published — refreshes it while you listen, updates it when the station changes and clears it when you pause or stop. Friends see a **Tune In** card for it in their *Following* tab.
+- **Now Listening** (NIP-38, `kind:30315`). Off by default; switch it on in *Profile*. FONY then publishes the current station and track title — in any mode except My music, which is never published — refreshes it while you listen, updates it when the station changes and clears it when you pause or stop. Friends see a **Tune In** card for it in their *Following* tab.
 - **Post to your feed (optional).** Two opt-in switches publish an ordinary note (`kind:1`) so it shows up in feeds such as Primal's: one in the Share dialog (*Post to my feed*, with the list link) and one under *Now listening* (*Post to my feed*: new station only, at most every 20 minutes, with the album art when FONY found a cover for the track).
 - **Backup through Nostr.** *Settings → Data → Nostr backup* (or the same buttons in *Nostr → Profile → Backup*) stores your local data (Favorites, playlists, settings, skins) as an encrypted NIP-78 backup on your relays: compressed and encrypted with a random AES key that only your signer can unwrap, split over several events when it is large. The Nostr sign-in itself is never included. *Restore* replaces the data on the current device after an in-app confirmation. An optional *Auto backup to Nostr* switch (off by default) backs up daily, only when something changed.
 - **Links.** `https://fony.fun/#nostr/<naddr>` opens a list, `#nostr/<npub>` a profile and `#nostr/tune?s=<packed station>` plays one station. You can also paste `nostr:` links, `npub`, `nprofile` and `naddr` into the search box. The share icon on a playing Nostr station copies a tune-in link.
@@ -89,7 +89,7 @@ The event formats FONY publishes and reads are documented in [docs/nostr-events.
 - The menu can be dragged by its grip (the dots appear on hover) anywhere over the player panel; near the left or right wall it snaps there as a vertical column. The position is remembered; double-click the grip to put it back in the header.
 - The search field is just a magnifier until you hover or click it, then it slides open to the left within the row.
 
-### Local Files
+### My Music
 
 - A fourth playback mode next to Genre, Favorites and Nostr: click the folder-with-plus icon in the top bar to play music straight from your computer. The icon turns into a radio icon while the mode is active — click it to go back to radio.
 - **Folder library:** add folders with the picker or by dragging them onto the panel. Folders are remembered between sessions (the browser asks you to re-allow access after a restart).
@@ -97,7 +97,18 @@ The event formats FONY publishes and reads are documented in [docs/nostr-events.
 - **Custom playlists:** create, rename, delete, reorder and remove tracks; add any track or folder with the "+" button. Playlists are stored locally in your browser, like the rest of FONY's data.
 - **Now playing:** tags (title, artist) are read from the files, and the same Discogs lookup used for radio finds the album art, falling back to the cover embedded in the file.
 - **Privacy:** files are never copied or uploaded — playback uses temporary in-memory links to files on disk with read-only access. Only the text "Artist - Title" is sent to look up cover art.
-- Desktop only, and requires the File System Access API (Chrome, Edge, Opera, or Brave with the flag enabled — the app shows how). Favorites remain radio-only.
+- Opening folders from your computer is desktop only and requires the File System Access API (Chrome, Edge, Opera, or Brave with the flag enabled — the app shows how). Shared libraries work everywhere, phones included. Favorites remain radio-only.
+- **Peer-to-peer sharing:** the share button on a folder, playlist or local Favorites turns it into a link (with a QR code) and a magnet URI. The other device opens the link, or pastes it into the magnet field of its own library, and the shared music appears next to its folders. See [Sharing your music](#sharing-your-music).
+
+### Sharing your music
+
+- Music goes straight from your browser to the listener over [WebTorrent](https://webtorrent.io) (WebRTC). Pieces are read from the files on disk; FONY uploads and stores nothing.
+- **Keep the sharing tab open.** Closing or reloading it ends the share. Sharing the same unchanged music again gives the same link.
+- **Anyone with the link can listen and download**, and peers can see each other's IP addresses. Stopping a share does not recall what was already downloaded.
+- A shared library behaves like a folder: browse, search, play, add to favorites and playlists. Its dot shows the state: connecting, online or offline.
+- A track is downloaded when it is first played (the next one ahead of time), so large lossless files take a while to start. Downloads are kept in memory only, until the page is closed.
+- Peers find each other through public WebSocket trackers. There is no TURN relay, so some mobile and office networks cannot connect.
+- Only browser (WebRTC) peers can connect: an ordinary desktop torrent client will not find the sharing tab through the magnet link.
 
 ### AI Console
 
@@ -154,7 +165,7 @@ A small NES-style game console, desktop only: click the gamepad icon next to the
 A release studio for independent musicians (the disc icon in the top bar, desktop). A release is one **square HTML player NFT on Tezos**: the cover fills the player, the tracks form a playlist, and everything is minted as a single token through objkt's Minting Factory, so it shows up on objkt.com like any other NFT.
 
 - **FONY Music tab** — the gallery of releases made with FONY, playable in place; search, "All releases / Mine". Approved musicians are marked **FONY artist**.
-- **Mint factory** — a step-by-step wizard: connect a Tezos wallet (Beacon; Kukai works as a browser wallet), add your own [Pinata](https://pinata.cloud) key, pick or create an objkt collection, add the cover and tracks (drag and drop, or Local files), set editions, royalties and tags, then mint. The tracks and cover are pinned to IPFS as one folder; a draft is kept in the browser for up to seven days.
+- **Mint factory** — a step-by-step wizard: connect a Tezos wallet (Beacon; Kukai works as a browser wallet), add your own [Pinata](https://pinata.cloud) key, pick or create an objkt collection, add the cover and tracks (drag and drop, or My music), set editions, royalties and tags, then mint. The tracks and cover are pinned to IPFS as one folder; a draft is kept in the browser for up to seven days.
 - **Onboard** — musicians apply to FONY Music: connect a wallet, sign a short text to prove it is theirs, fill in a short form. Once the application is approved, you get a one-time grant of tez for network fees.
 - **About** — what the studio does and answers to common questions.
 
@@ -169,7 +180,7 @@ Open it from the settings icon. Options are grouped into Playback, Interface and
 - Left-handed layout (mirrors the UI on wide viewports), station icons on/off, glass ripple effect.
 - AI language: the language the console answers in (20 languages, or Auto).
 - Backup the app's local data to a JSON file, restore from a backup, or fully reset the app (asks for confirmation).
-- The backup covers everything stored in the browser's `localStorage`: favorites, custom and local playlists, collection, skins, Random taste, game progress and all settings. Folder access granted for Local mode lives in the browser itself and can't be exported, so on another browser or device you'll need to add those folders again.
+- The backup covers everything stored in the browser's `localStorage`: favorites, custom and My music playlists, collection, skins, Random taste, game progress and all settings. Folder access granted for My music lives in the browser itself and can't be exported, so on another browser or device you'll need to add those folders again.
 
 ### Fonypedia
 
@@ -185,6 +196,7 @@ FONY is a **static, vanilla JavaScript web app** — no framework, no bundler, n
 - **Data:** genre stations are plain `.m3u` playlists in [genres/](genres/), indexed by [json/playlists.json](json/playlists.json).
 - **Backend:** dynamic functionality (AI chat, stream proxying for mixed-content/iOS HLS relay, Discogs lookups, the community playlist catalog index and search at `/api/catalog/playlists`) is handled by an external API service, not included in this repository. The one Netlify serverless function in this repo ([netlify/functions/get-config.js](netlify/functions/get-config.js)) is currently a stub.
 - **Nostr:** plain WebSocket connections to user-configurable relays (`js/nostr/client.js`), no backend required. [`nostr-tools`](https://github.com/nbd-wtf/nostr-tools) is pinned and loaded from a CDN **only when Nostr mode is opened**, so people who never use Nostr download nothing extra. The pure format/validation logic in `js/nostr/format.js` is unit-tested, as is the station share-link format in `js/share-link.js`: `node --test tests/*.test.mjs`.
+- **P2P sharing:** `js/p2p/*`. WebTorrent is pinned and loaded from jsDelivr only when something is shared or a shared library is open.
 - **FONY Music:** `js/nft-loader.js` fetches the studio (`js/nft-studio.js`, `js/nft/*`) only on the first click. Tezos access uses Taquito and Beacon (loaded from esm.sh), release data comes from objkt's public GraphQL API and TzKT, files go to IPFS through the musician's own Pinata key.
 - **External services used:** Discogs (via backend proxy), public Nostr relays (only when Nostr is used), objkt, TzKT, Pinata and a Tezos RPC node (only when FONY Music is used), GitHub's API (called by the backend, not the browser, for the community playlist catalog; the browser only loads the chosen playlist from raw.githubusercontent.com), and Google Analytics (for basic usage stats).
 
@@ -207,7 +219,7 @@ Then open the served URL in your browser. AI console, Discogs lookups, and strea
 - The AI console, stream proxy, and Discogs lookups depend on an external backend service not included in this repository, so their behavior can't be fully controlled or audited from this codebase alone.
 - Nostr depends on public relays, which can be slow, offline or drop events. A list is only visible if at least one of your relays has it; the relay list is editable in Nostr → Profile.
 - A couple of features present in the code (podcast narration, album-art lookup via MusicBrainz) are currently disabled in the UI and not user-reachable.
-- Local Files mode needs the File System Access API, so it is unavailable in Firefox and Safari and on mobile browsers.
+- Opening local folders needs the File System Access API, so it is unavailable in Firefox and Safari and on mobile browsers (shared libraries still work there).
 
 ## License & Trademark
 

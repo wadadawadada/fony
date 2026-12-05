@@ -4,7 +4,7 @@
 // (and track title) as a music status, refreshes it while playing, updates it when
 // the station changes and clears it when playback stops. Statuses carry an
 // expiration tag, so a status that could not be cleared (closed tab) disappears on
-// its own after a few minutes. Local-file playback is never published.
+// its own after a few minutes. My music playback is never published.
 
 import { publish } from "./client.js"
 import { signEvent, getSession, onAuthChange } from "./auth.js"

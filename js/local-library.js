@@ -1,6 +1,8 @@
 // Local music library: folder handles live in IndexedDB (they can't be
 // serialised to localStorage), custom playlists live in localStorage like the
-// rest of the app's user data.
+// rest of the app's user data. Libraries shared by a magnet link (js/p2p) are
+// listed as extra read-only roots.
+import { remoteRoots, removeRemote, isRemoteId, progress } from './p2p/remote.js';
 
 const DB_NAME = 'fony-local';
 const STORE = 'roots';
@@ -42,12 +44,18 @@ async function run(mode, fn) {
   });
 }
 
-export async function listRoots() {
+async function diskRoots() {
   if (!rootsCache) {
     const all = await run('readonly', s => s.getAll());
     rootsCache = all.sort((a, b) => a.addedAt - b.addedAt);
   }
   return rootsCache;
+}
+
+export async function listRoots() {
+  // IndexedDB may be unavailable (private windows); shared libraries still work
+  const disk = await diskRoots().catch(() => []);
+  return [...disk, ...remoteRoots()];
 }
 
 export async function getRoot(id) {
@@ -60,7 +68,7 @@ export async function addRoot() {
 }
 
 export async function addRootFromHandle(handle) {
-  const roots = await listRoots();
+  const roots = await diskRoots();
   for (const r of roots) {
     if (await r.handle.isSameEntry(handle)) return { root: r, existed: true };
   }
@@ -71,8 +79,9 @@ export async function addRootFromHandle(handle) {
 }
 
 export async function removeRoot(id) {
+  if (isRemoteId(id)) return removeRemote(id);
   await run('readwrite', s => s.delete(id));
-  rootsCache = (await listRoots()).filter(r => r.id !== id);
+  rootsCache = (await diskRoots()).filter(r => r.id !== id);
 }
 
 export async function hasAccess(root) {
@@ -171,6 +180,11 @@ export async function getFile(rootId, path) {
   return fh.getFile();
 }
 
+// A shared track that has not been downloaded: reading it would fetch it.
+export function notHereYet(station) {
+  return isRemoteId(station.rootId) && progress(station.rootId, station.path) < 1;
+}
+
 // ---- track durations ---------------------------------------------------
 // Read lazily (only for rows on screen) from the file's metadata and cached in
 // localStorage, validated by file size + modified time so edits are picked up.
@@ -221,7 +235,7 @@ function probeDuration(file) {
 // Seconds, or null when unknown. Never asks for folder permission.
 export async function getDuration(station) {
   const root = await getRoot(station.rootId);
-  if (!root || !(await hasAccess(root))) return null;
+  if (!root || !(await hasAccess(root)) || notHereYet(station)) return null;
   let file;
   try { file = await getFile(station.rootId, station.path); } catch { return null; }
   const key = station.rootId + '/' + station.path.join('/');
@@ -363,7 +377,7 @@ function saveMetaSoon() {
 // { title, artist } from the file's tags, or null. Never asks for folder permission.
 export async function getMeta(station) {
   const root = await getRoot(station.rootId);
-  if (!root || !(await hasAccess(root))) return null;
+  if (!root || !(await hasAccess(root)) || notHereYet(station)) return null;
   let file;
   try { file = await getFile(station.rootId, station.path); } catch { return null; }
   const key = station.rootId + '/' + station.path.join('/');
@@ -380,9 +394,16 @@ let current = null;
 
 // Resolves the file, reads its tags and mints a playable blob URL. The
 // previous blob is revoked a little later so the element never loses its src.
-export async function prepareTrack(station) {
+// isStale() is asked after the slow parts (a download may take a while): an
+// outdated call returns null and must not replace the current track.
+export async function prepareTrack(station, isStale = () => false) {
   const file = await getFile(station.rootId, station.path);
+  if (isStale()) return null;
   const tags = await readTags(file);
+  if (isStale()) {
+    if (tags.cover) URL.revokeObjectURL(tags.cover);
+    return null;
+  }
   const fallback = parseFileName(station.title);
   const prev = current;
   current = { url: URL.createObjectURL(file), cover: tags.cover || null };

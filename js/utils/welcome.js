@@ -41,7 +41,7 @@ function box(el) {
 
 async function show() {
   const targets = [
-    { el: document.querySelector(".top-bar-actions"), name: "Top menu", text: "Nostr, local files, FONY Music, settings and theme", round: false },
+    { el: document.querySelector(".top-bar-actions"), name: "Top menu", text: "Nostr, My music, FONY Music, settings and theme", round: false },
     { el: document.getElementById("randomBtn"), name: "Random", text: "a surprise station, one tap", round: true }
   ].map(t => ({ ...t, r: t.round ? box(t.el) : (box(t.el) && iconsBox(t.el)) })).filter(t => t.r)
   if (!targets.length) return

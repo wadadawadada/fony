@@ -1,4 +1,4 @@
-/* Local files mode (4th mode, next to the Nostr button) */
+/* My music mode (4th mode, next to the Nostr button) */
 .local-mode-button {
   background: transparent;
   border: none;
@@ -20,7 +20,7 @@
   height: 22px;
 }
 
-/* In Local mode the folder icon turns into a "back to radio" icon. */
+/* In My music the folder icon turns into a "back to radio" icon. */
 .local-mode-button.active img {
   content: url('/img/radio_dark.svg');
   width: 25px;
@@ -30,12 +30,6 @@
 
 body.dark .local-mode-button.active img {
   content: url('/img/radio.svg');
-}
-
-@media (max-width: 768px) {
-  .local-mode-button {
-    display: none !important;
-  }
 }
 
 /* Mode title: reads as a heading with the icon, not as a label of the search box */
@@ -153,8 +147,7 @@ body.dark .local-mode-button.active img {
 
 #playlist li.local-section,
 #playlist li.local-notice,
-#playlist li.local-crumbs,
-#playlist li.local-drop {
+#playlist li.local-crumbs {
   color: #fff;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
   background: transparent;
@@ -314,6 +307,192 @@ body.dark .local-mode-button.active img {
   box-shadow: rgba(0, 0, 0, 0.4) 0 8px 24px;
 }
 
+/* "Add a folder" and the magnet link field, under the folders: the same dashed pill */
+#playlist li.local-drop,
+#playlist li.local-drop:hover,
+#playlist li.local-magnet,
+#playlist li.local-magnet:hover {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+  padding: 4px 6px 4px 14px;
+  background: transparent;
+  border: 1px dashed rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  cursor: default;
+}
+
+#playlist li.local-magnet:focus-within,
+#playlist li.local-drop:hover {
+  border-color: #00F2B8;
+}
+
+#playlist li.local-drop,
+#playlist li.local-drop * {
+  cursor: pointer;
+}
+
+#playlist li.local-drop {
+  color: #fff;
+  scale: 1;
+}
+
+.local-drop-text {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 0;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+/* the same grey as the label above (the browser's own placeholder colour differs) */
+#playlist .local-magnet-input::placeholder {
+  color: rgba(255, 255, 255, 0.5);
+  opacity: 1;
+}
+
+.local-drop-plus {
+  flex: none;
+  display: flex;
+  padding: 6px;
+}
+
+/* what the row adds (folder / link), next to the plus */
+.local-pill-kind {
+  flex: none;
+  display: flex;
+  margin-right: -6px;
+  opacity: 0.5;
+}
+
+#playlist li.local-drop:hover .local-pill-kind {
+  opacity: 1;
+}
+
+#playlist li.local-drop:hover .local-drop-text {
+  color: #fff;
+}
+
+#playlist li.local-drop:hover .local-drop-plus {
+  color: #00F2B8;
+}
+
+#playlist .local-magnet-input {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 0;
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: inherit;
+  font: inherit;
+}
+
+#playlist .local-magnet-btn {
+  flex: none;
+  display: flex;
+  padding: 6px;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  color: inherit;
+  cursor: pointer;
+}
+
+#playlist .local-magnet-btn:hover {
+  color: #00F2B8;
+}
+
+/* Shared library: the dot shows whether the sharing device is reachable */
+#playlist li.local-remote .local-sub::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: #8b93a7;
+}
+
+#playlist li.local-remote[data-state="online"] .local-sub::before {
+  background: #00F2B8;
+}
+
+#playlist li.local-remote[data-state="connecting"] .local-sub::before {
+  background: #ffc857;
+  animation: p2p-pulse 1s ease-in-out infinite alternate;
+}
+
+#playlist li.local-remote[data-state="error"] .local-sub::before {
+  background: #ff5470;
+}
+
+@keyframes p2p-pulse {
+  from { opacity: 0.25; }
+  to { opacity: 1; }
+}
+
+/* shared tracks: not downloaded yet are dimmed, downloading ones pulse */
+#playlist li.local-track.p2p-missing:not(.active) .title-ellipsis {
+  opacity: 0.65;
+}
+
+#playlist li.local-track.p2p-loading .local-ico {
+  animation: p2p-pulse 0.8s ease-in-out infinite alternate;
+}
+
+/* no hover on touch screens: keep the actions of a shared library reachable */
+@media (hover: none) {
+  #playlist li.local-remote .local-acts {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 768px) {
+  /* room for the name and the status: a tap opens the folder, only "remove" stays */
+  #playlist li.local-remote .local-act:not([title="Remove shared library"]) {
+    display: none;
+  }
+}
+
+/* Peer-to-peer share dialog */
+.local-help.share .local-help-box {
+  max-height: 92vh;
+  overflow-y: auto;
+}
+
+.local-help.share .share-link {
+  box-sizing: border-box;
+  width: 100%;
+  margin-bottom: 10px;
+}
+
+.share-qr {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+
+.share-qr img {
+  width: 220px;
+  height: 220px;
+  border-radius: 12px;
+  background: #fff;
+  image-rendering: pixelated;
+}
+
+.share-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.share-progress {
+  width: 100%;
+  margin-bottom: 14px;
+  accent-color: #00F2B8;
+}
+
 /* Unsupported-browser help dialog */
 .local-help {
   position: fixed;
@@ -387,79 +566,10 @@ body.dark .local-mode-button.active img {
 }
 
 /* Drop zone */
-#playlist li.local-drop {
-  justify-content: center;
-  gap: 12px;
-  padding: 14px;
-  border: 2px dashed rgba(255, 255, 255, 0.3);
-  background: transparent;
-  box-shadow: none;
-}
-
-#playlist li.local-drop:not(.big) {
-  justify-content: flex-start;
-  gap: 8px;
-  padding: 10px;
-  border: 1px dashed rgba(255, 255, 255, 0.28);
-  border-radius: 999px;
-  opacity: 0.8;
-}
-
-#playlist li.local-drop:not(.big) .local-drop-plus {
-  width: 22px;
-  height: 26px;
-  border: 0;
-  border-radius: 0;
-  font-size: 1.2rem;
-}
-
-#playlist li.local-drop,
-#playlist li.local-drop.big {
-  border-radius: 16px;
-}
-
-#playlist li.local-drop.big {
-  flex-direction: column;
-  padding: 36px 14px;
-  gap: 6px;
-  text-align: center;
-}
-
-#playlist li.local-drop:hover {
-  border-color: #00F2B8;
-  background: rgba(0, 242, 184, 0.12);
-  color: #fff;
-  scale: 1;
-}
-
-.local-drop-plus {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: 2px solid currentColor;
-  font-size: 1.5rem;
-  line-height: 1;
-  flex-shrink: 0;
-}
-
-.local-drop.big .local-drop-plus {
-  width: 52px;
-  height: 52px;
-  font-size: 2.2rem;
-}
-
 .playlist-area.drag-over {
   outline: 3px dashed #00F2B8;
   outline-offset: -6px;
   background: rgba(0, 242, 184, 0.12);
-}
-
-#playlist li.local-drop,
-#playlist li.local-drop * {
-  cursor: pointer;
 }
 
 /* The active row is dark, so the default dark progress fill was only visible on hover. */
@@ -529,19 +639,46 @@ body.dark .local-mode-button.active img {
 
 /* Library home: folders and playlists are the main items, so they are larger */
 #playlist li.local-row.local-big {
-  font-size: 1.2rem;
-  padding-top: 13px;
-  padding-bottom: 13px;
-  gap: 12px;
+  font-size: 1rem;
+  padding-top: 11px;
+  padding-bottom: 11px;
+  gap: 10px;
 }
 
 #playlist li.local-row.local-big .local-ico svg {
-  width: 22px;
-  height: 22px;
+  width: 18px;
+  height: 18px;
 }
 
 #playlist li.local-row.local-big .local-sub {
-  font-size: 0.85rem;
+  font-size: 0.78rem;
+}
+
+/* They are lit at rest; hover adds an accent outline and an accent icon */
+#playlist li.local-row.local-big {
+  margin-bottom: 6px;
+  background-color: var(--row-hover, rgba(255, 255, 255, 0.1));
+  border: 1px solid transparent;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+#playlist li.local-row.local-big:hover {
+  background-color: rgba(0, 242, 184, 0.13);
+  border-color: rgba(0, 242, 184, 0.55);
+  box-shadow: none;
+}
+
+#playlist li.local-row.local-big .local-ico svg {
+  transition: color 0.15s, transform 0.15s;
+}
+
+#playlist li.local-row.local-big:hover .local-ico svg {
+  transform: scale(1.12);
+}
+
+/* the favorites heart keeps its own colour */
+#playlist li.local-row.local-big:not(.local-fav-row):hover .local-ico {
+  color: #00F2B8;
 }
 
 /* The playing local track shows a play icon instead of the note (and drops the accent dot) */

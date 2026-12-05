@@ -126,7 +126,7 @@ export async function showDiscogsInfo() {
     if (seq !== discogsSeq) return; // a newer track took over while this lookup was in flight
 
     let coverUrl = extractCoverFromDiscogsHtml(infoHtml);
-    // Local files: fall back to the cover embedded in the file's tags.
+    // My music: fall back to the cover embedded in the file's tags.
     if (!coverUrl && (window.fonyPlayingMode ? window.fonyPlayingMode() : window.currentMode) === 'local') coverUrl = window.__localCoverFallback || null;
     window.currentAlbumArtUrl = coverUrl || null;
     window.currentAlbumArtTrack = nowPlaying;
@@ -274,7 +274,7 @@ function setupNowPlayingToggle() {
 
 let lastNowPlaying = "";
 
-// Force an immediate lookup instead of waiting for the 5s poll (local files).
+// Force an immediate lookup instead of waiting for the 5s poll (My music).
 export function refreshNowPlaying() {
   lastNowPlaying = "";
   checkNowPlayingChange();

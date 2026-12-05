@@ -228,7 +228,7 @@ textarea.nft-input { resize: vertical; }
 .nft-result li { padding: 3px 0; }
 .nft-result a { color: var(--accent-text); text-decoration: none; }
 
-/* ---- overlay dialogs (Local Files picker, previews) ---- */
+/* ---- overlay dialogs (My music picker, previews) ---- */
 
 .nft-pick-back { position: absolute; inset: 0; z-index: 20; background: rgba(8, 11, 20, 0.72); display: grid; place-items: center; border-radius: 22px; padding: 16px; }
 .nft-pick { width: min(560px, 100%); max-height: 100%; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--nft-accent); border-radius: 18px; overflow: hidden; }

@@ -1,4 +1,4 @@
-// A small dialog to take files from the folders already added in Local Files mode.
+// A small dialog to take files from the folders already added in My music.
 // pickLocal({ want: "audio" | "image" | "both", multiple }) -> Promise<File[]> ([] when cancelled)
 
 import * as Local from "../local-library.js"
@@ -18,8 +18,8 @@ export function pickLocal({ want = "audio", multiple = true, host = document.bod
 
     const back = document.createElement("div")
     back.className = "nft-pick-back"
-    back.innerHTML = `<div class="nft-pick" role="dialog" aria-modal="true" aria-label="Choose from Local Files">
-        <div class="nft-pick-head"><b>Local Files</b><span class="nft-pick-crumbs"></span><button type="button" class="nft-pick-x" aria-label="Close">&times;</button></div>
+    back.innerHTML = `<div class="nft-pick" role="dialog" aria-modal="true" aria-label="Choose from My music">
+        <div class="nft-pick-head"><b>My music</b><span class="nft-pick-crumbs"></span><button type="button" class="nft-pick-x" aria-label="Close">&times;</button></div>
         <div class="nft-pick-body"></div>
         <div class="nft-pick-foot"><span class="nft-pick-count">Nothing selected</span><button type="button" class="nft-btn nft-pick-ok" disabled>Add</button></div>
       </div>`
@@ -71,7 +71,7 @@ export function pickLocal({ want = "audio", multiple = true, host = document.bod
       roots = await Local.listRoots()
       body.innerHTML = ""
       if (!roots.length) {
-        body.innerHTML = `<p class="nft-pick-empty">No folders yet. Open Local Files mode and add a music folder first.</p>`
+        body.innerHTML = `<p class="nft-pick-empty">No folders yet. Open My music and add a music folder first.</p>`
         return
       }
       for (const r of roots) {
@@ -131,7 +131,7 @@ export function pickLocal({ want = "audio", multiple = true, host = document.bod
       }
     }
 
-    drawRoots().catch(() => { body.innerHTML = `<p class="nft-pick-empty">Local Files is not available in this browser.</p>` })
+    drawRoots().catch(() => { body.innerHTML = `<p class="nft-pick-empty">My music folders are not available in this browser.</p>` })
     refreshCount()
   })
 }

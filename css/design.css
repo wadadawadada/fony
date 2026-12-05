@@ -224,7 +224,7 @@
   mask: url("/img/stream_icon.svg") center / contain no-repeat;
 }
 
-/* playing indicator: small accent dot in front of the title (local files) */
+/* playing indicator: small accent dot in front of the title (My music) */
 #playlist li.active::before {
   content: "";
   flex: 0 0 8px;

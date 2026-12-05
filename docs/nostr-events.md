@@ -130,7 +130,7 @@ Standard NIP-38 music status (`d = "music"`) with FONY tags. Publishing is **off
 (at most once per 15 s), and every 2.5 minutes while playing. When playback is paused or stopped
 (for longer than a short grace period, so switching stations does not flicker) FONY publishes an
 empty-content status (`content: ""`, short expiration), which NIP-38 defines as clearing it.
-Playing local files never publishes anything.
+Playing from My music never publishes anything.
 
 **Reading.** FONY queries `{"kinds":[30315],"authors":[<follows>],"#d":["music"],"since":<now-15min>}`,
 ignores expired and empty statuses and keeps the newest per account. Statuses with a valid

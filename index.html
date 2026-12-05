@@ -9,6 +9,22 @@
   };
 </script> -->
 <!-- Google tag (gtag.js) -->
+<script>
+  // A shared music link gives access to the music: take it out of the address
+  // before analytics (or anything else) reads the URL.
+  (function () {
+    function take() {
+      if (!/^#magnet[:%]/i.test(location.hash)) return false;
+      window.__fonyMagnet = location.hash.slice(1);
+      history.replaceState(null, '', location.pathname + location.search);
+      return true;
+    }
+    take();
+    window.addEventListener('hashchange', function () {
+      if (take()) window.dispatchEvent(new Event('fony:magnet'));
+    });
+  })();
+</script>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-94X80FV4W3"></script>
 <script>
   window.dataLayer = window.dataLayer || [];
@@ -57,7 +73,7 @@
   <link rel="stylesheet" href="/css/player.css?v=20261115c">
   <link rel="stylesheet" href="/css/chat.css?v=20261029">
   <link rel="stylesheet" href="/css/design.css?v=20261129d">
-  <link rel="stylesheet" href="/css/local.css?v=20261029c">
+  <link rel="stylesheet" href="/css/local.css?v=20261205i">
   <link rel="stylesheet" href="/css/mobile.css?v=20261129k">
   <link rel="stylesheet" href="/css/glass.css?v=20261128a">
   <link rel="stylesheet" href="/css/glass-gl.css?v=20261029">
@@ -79,8 +95,8 @@
           <button id="nostrModeBtn" class="nostr-mode-button" title="Nostr" aria-label="Nostr: shared favorites and what people listen to">
             <img src="/img/nostr.svg" alt="Nostr" id="nostrModeIcon">
           </button>
-          <button id="localModeBtn" class="local-mode-button" title="Local files" aria-label="Local files">
-            <img src="/img/local_library.svg" alt="Local files" id="localModeIcon">
+          <button id="localModeBtn" class="local-mode-button" title="My music" aria-label="My music">
+            <img src="/img/local_library.svg" alt="My music" id="localModeIcon">
           </button>
           <button id="nftBtn" class="nft-button" title="FONY Music" aria-label="FONY Music: release your music on Tezos">
             <img src="/img/nft.svg" alt="FONY Music" id="nftBtnIcon">

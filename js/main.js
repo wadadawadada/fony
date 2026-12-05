@@ -11,7 +11,8 @@ import { getRememberedStations } from './nostr/favorites.js'
 import { unwrapProxyUrl } from './nostr/format.js'
 import { clearDiscogsInfo, refreshNowPlaying } from './nowplaying.js'
 import { isLocalSupported, prepareTrack, releaseTrack as releaseLocalTrack, isFavorite as isLocalFavorite, toggleFavorite as toggleLocalFavoriteTrack } from './local-library.js'
-import { enterLocalMode, leaveLocalMode, restoreLastTrack as restoreLastLocalTrack, syncActive as syncLocalActive, setLocalProgress, showUnsupportedDialog, playRandom as playLocalRandom, revealPlaying as revealLocalPlaying } from './local-mode.js'
+import { enterLocalMode, leaveLocalMode, restoreLastTrack as restoreLastLocalTrack, syncActive as syncLocalActive, setLocalProgress, playRandom as playLocalRandom, revealPlaying as revealLocalPlaying, addShared } from './local-mode.js'
+import { hasRemote, isRemoteId, download as downloadShared, progress as sharedProgress, status as sharedStatus } from './p2p/remote.js'
 import { initCustomGenreSelect, setSelectedGenre, getSelectedGenre } from './custom-genre-select.js';
 import { pickPlaylist as pickTastePlaylist, trackListen, stopTracking as stopTasteTracking } from './taste.js';
 import { loadCustomPlaylists,saveCustomPlaylist, deleteCustomPlaylist, normalizePlaylistUrl, suggestNameFromUrl } from './custom-playlists.js';
@@ -497,7 +498,10 @@ function applyFavoritesSorting(list) {
   return sortedList;
 }
 
-// The local explorer owns #playlist while in local mode.
+// the shared (P2P) track being downloaded for playback
+var loadingUrl = null
+
+// The local explorer owns #playlist while in My music.
 function playingMode() { return detached ? detached.mode : currentMode }
 window.fonyPlayingMode = playingMode
 
@@ -509,7 +513,8 @@ function transport() {
 // Called right before the mode changes: if something is playing, remember it so it can go on.
 function detachPlayback() {
   const url = window.currentStationUrl
-  if (!url || !audioPlayer.getAttribute("src")) return false
+  // a shared track that is still downloading counts as playing
+  if (!url || (!audioPlayer.getAttribute("src") && url !== loadingUrl)) return false
   if (detached && detached.url === url) return true
   const st = currentPlaylist[currentTrackIndex]
   if (!st || st.url !== url) return false
@@ -1037,17 +1042,17 @@ function leaveLocalIfNeeded() {
   leaveLocalMode(keepTrack)
   if (!keepTrack) window.__localCoverFallback = null
   const lb = document.getElementById("localModeBtn")
-  if (lb) { lb.classList.remove("active"); lb.title = "Local files" }
+  if (lb) { lb.classList.remove("active"); lb.title = "My music" }
   setNowPlayingBarClickable(false)
 }
 
-// In Local mode the "now playing" bar is a button: it takes you back to the folder of the playing track.
+// In My music the "now playing" bar is a button: it takes you back to the folder of the playing track.
 function setNowPlayingBarClickable(on) {
   const bar = document.querySelector(".left-group")
   if (!bar) return
   bar.style.cursor = on ? "pointer" : ""
   bar.title = on ? "Show this track in its folder" : ""
-  // Local mode: a folder with a play sign instead of the radio-broadcast icon
+  // My music: a folder with a play sign instead of the radio-broadcast icon
   const ico = bar.querySelector(".stream-icon")
   if (ico) ico.src = on ? "/img/local_playing.svg" : "/img/stream_icon.svg"
 }
@@ -1235,7 +1240,6 @@ function setTrackText(text) {
 }
 
 function switchToLocal(opts = {}) {
-  if (!isLocalSupported()) return
   // whatever is playing keeps playing (a local track that is already playing is simply taken over again)
   const keep = currentMode !== "local" ? detachPlayback() : !!detached
   leaveNostrIfNeeded()
@@ -1254,7 +1258,7 @@ function switchToLocal(opts = {}) {
     currentPlaylist = []
   }
   if (!keep) {
-    window.currentGenre = "Local"
+    window.currentGenre = "My music"
     if (window.playTimerInterval) {
       clearInterval(window.playTimerInterval)
       window.playTimerInterval = null
@@ -1284,9 +1288,9 @@ function switchToLocal(opts = {}) {
     if (heart) heart.src = (["dark", "glass"].includes(localStorage.getItem("theme")) ? "/img/dark/" : "/img/") + "fav.svg"
     if (stationLabel) {
       const t = stationLabel.querySelector(".scrolling-text")
-      if (t) t.textContent = "Local files"
+      if (t) t.textContent = "My music"
     }
-    setTrackText("Pick a folder or playlist")
+    setTrackText(isLocalSupported() ? "Pick a folder or playlist" : "Add a magnet link")
   }
 
   const g = document.querySelector(".genre-box")
@@ -1324,6 +1328,30 @@ function switchToLocal(opts = {}) {
 
 let localPlayToken = 0
 
+// While a shared track downloads: stop the old sound and show how far it is.
+function showSharedLoading(st, token) {
+  loadingUrl = st.url
+  audioPlayer.pause()
+  audioPlayer.oncanplay = null
+  audioPlayer.onloadedmetadata = null
+  audioPlayer.ontimeupdate = null
+  audioPlayer.removeAttribute("src")
+  audioPlayer.load()
+  updatePlayPauseButton(audioPlayer, playPauseBtn)
+  const tick = () => {
+    if (token !== localPlayToken || window.currentStationUrl !== st.url || loadingUrl !== st.url) {
+      clearInterval(timer)
+      return
+    }
+    const done = sharedProgress(st.rootId, st.path)
+    const note = sharedStatus(st.rootId).state === "online" ? `Loading ${Math.floor(done * 100)}%` : "Waiting for the sharing device"
+    setTrackText(`${note} · ${st.title}`)
+    setLocalProgress(done * 100)
+  }
+  const timer = setInterval(tick, 500)
+  tick()
+}
+
 // The heart button in the player works on the playing local track.
 function syncLocalFavIcon() {
   if (playingMode() !== "local") return
@@ -1356,16 +1384,21 @@ async function playLocalStation(st, i) {
   syncLocalFavIcon()
   if (stationLabel) {
     const t = stationLabel.querySelector(".scrolling-text")
-    if (t) t.textContent = st.folderName || "Local files"
+    if (t) t.textContent = st.folderName || "My music"
     checkMarquee(stationLabel)
   }
   setTrackText(st.title)
+  loadingUrl = null
+  if (isRemoteId(st.rootId) && sharedProgress(st.rootId, st.path) < 1) showSharedLoading(st, token)
 
+  // outdated: another track was chosen, or the radio took over while this one was loading
+  const isStale = () => token !== localPlayToken || window.currentStationUrl !== st.url
   let prepared
   try {
-    prepared = await prepareTrack(st)
+    prepared = await prepareTrack(st, isStale)
   } catch (err) {
-    if (token !== localPlayToken) return
+    if (isStale()) return
+    loadingUrl = null
     console.warn("Local track unavailable:", err)
     setTrackText(`Unavailable: ${st.title}`)
     if (queue.length > 1) {
@@ -1375,7 +1408,9 @@ async function playLocalStation(st, i) {
     }
     return
   }
-  if (token !== localPlayToken) return
+  if (!prepared || isStale()) return
+  loadingUrl = null
+  setLocalProgress(0)
 
   st.trackTitle = prepared.title
   st.artist = prepared.artist
@@ -1408,19 +1443,28 @@ async function playLocalStation(st, i) {
   fadeAudioIn(audioPlayer, defaultVolume.value, 1000)
   updatePlayPauseButton(audioPlayer, playPauseBtn)
   updateMediaSessionMetadata(st)
+  // fetch the next shared track ahead, so there is no pause between songs
+  const next = queue[i + 1]
+  if (next && next.local && isRemoteId(next.rootId)) downloadShared(next.rootId, next.path).catch(() => {})
 }
 
 const localModeBtn = document.getElementById("localModeBtn")
 if (localModeBtn) {
   localModeBtn.addEventListener("click", () => {
-    if (typeof window.showDirectoryPicker !== "function") {
-      showUnsupportedDialog()
-      return
-    }
     if (currentMode === "local") switchToRadio()
     else switchToLocal()
   })
 }
+
+function openMagnetLink() {
+  const link = window.__fonyMagnet
+  window.__fonyMagnet = null
+  if (!link) return
+  if (currentMode !== "local") switchToLocal()
+  addShared(link)
+}
+// the same link pasted into the address bar of an open tab
+window.addEventListener("fony:magnet", openMagnetLink)
 
 function defaultPlaylist() {
   if (!allPlaylists.length) return
@@ -2778,6 +2822,13 @@ fetch("../json/playlists.json")
     }
     const hasDirectRoute = !!window.location.hash || (window.location.pathname !== "/" && window.location.pathname !== "");
 
+    // a shared music link (the head script moved it out of the address bar)
+    if (window.__fonyMagnet) {
+      openMagnetLink();
+      markFirstLaunchDone();
+      return;
+    }
+
     if (isFirstLaunch() && !hasRadioRestoreState && !hasFavoritesRestoreState && !hasDirectRoute) {
       playRandomGenreAndStation();
       markFirstLaunchDone();
@@ -2806,7 +2857,7 @@ fetch("../json/playlists.json")
       return;
     }
 
-    if (savedMode === "local" && isLocalSupported()) {
+    if (savedMode === "local" && (isLocalSupported() || hasRemote())) {
       switchToLocal({ restore: true });
       markFirstLaunchDone();
       return;

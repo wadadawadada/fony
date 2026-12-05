@@ -1,6 +1,6 @@
 {
   "title": "FONY tips",
-  "intro": "FONY is a free internet radio player with Nostr sharing, an AI console, local files, skins and a liquid-glass theme. Pick a topic, or grab a random tip.",
+  "intro": "FONY is a free internet radio player with Nostr sharing, an AI console, My music, skins and a liquid-glass theme. Pick a topic, or grab a random tip.",
   "categories": [
     {
       "id": "listen",
@@ -52,13 +52,13 @@
     {
       "id": "local",
       "icon": "📂",
-      "title": "Local files",
+      "title": "My music",
       "summary": "Play music from your own computer.",
       "desktop": true,
       "tips": [
         {
           "title": "Turn it on",
-          "text": "Click the [[ui:local|folder icon]] in the top bar to enter Local mode; it turns into a radio icon, click that to go back to radio. Needs desktop Chrome, Edge, Opera or Brave."
+          "text": "Click the [[ui:local|folder icon]] in the top bar to enter My music; it turns into a radio icon, click that to go back to radio. Adding folders needs desktop Chrome, Edge, Opera or Brave."
         },
         {
           "title": "Add folders",
@@ -170,7 +170,7 @@
         },
         {
           "title": "Now listening",
-          "text": "In Nostr → Profile you can switch on a status that shows friends what you are playing, and optionally post it to your feed with the album art. It is off by default and never includes local files."
+          "text": "In Nostr → Profile you can switch on a status that shows friends what you are playing, and optionally post it to your feed with the album art. It is off by default and never includes My music."
         }
       ]
     },
