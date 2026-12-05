@@ -455,42 +455,279 @@ body.dark .local-mode-button.active img {
   }
 }
 
-/* Peer-to-peer share dialog */
-.local-help.share .local-help-box {
-  max-height: 92vh;
-  overflow-y: auto;
+/* mark on a shared folder or playlist */
+#playlist li .local-shared-badge {
+  flex: none;
+  display: inline-flex;
+  opacity: 0.45;
 }
 
-.local-help.share .share-link {
-  box-sizing: border-box;
-  width: 100%;
-  margin-bottom: 10px;
+#playlist li .local-shared-badge.on {
+  color: #00F2B8;
+  opacity: 1;
 }
 
-.share-qr {
+#playlist li .local-shared-badge svg {
+  width: 14px;
+  height: 14px;
+}
+
+#playlist li.local-section.local-section-sharing {
   display: flex;
-  justify-content: center;
-  margin-bottom: 12px;
+  align-items: center;
+  justify-content: space-between;
 }
 
-.share-qr img {
-  width: 220px;
-  height: 220px;
-  border-radius: 12px;
+#playlist .local-stop-all {
+  padding: 3px 10px;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+  color: inherit;
+  font: inherit;
+  letter-spacing: normal;
+  text-transform: none;
+  cursor: pointer;
+}
+
+#playlist .local-stop-all:hover {
+  border-color: #ff5470;
+  color: #ff5470;
+}
+
+#playlist li[data-status="paused"] .local-sub,
+#playlist li[data-status="error"] .local-sub {
+  color: #ffc857;
+  opacity: 1;
+}
+
+/* Peer-to-peer sharing: a sheet over the list (js/p2p/share-ui.js) */
+.right-panel {
+  position: relative;
+}
+
+.p2p-sheet {
+  position: absolute;
+  z-index: 40;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 22px;
+  background: rgba(16, 20, 34, 0.93);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  color: #fff;
+  font-family: 'Ruda', sans-serif;
+  animation: p2p-sheet-in 0.2s ease-out;
+}
+
+@keyframes p2p-sheet-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+.p2p-sheet-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 14px 6px 20px;
+}
+
+.p2p-sheet-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 1.05rem;
+}
+
+.p2p-sheet button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.p2p-sheet .p2p-sheet-close {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #fff;
+  font-size: 1.5rem;
+  line-height: 1;
+  opacity: 0.6;
+}
+
+.p2p-sheet .p2p-sheet-close:hover {
+  background: rgba(255, 255, 255, 0.1);
+  opacity: 1;
+}
+
+/* "safe" keeps the top reachable when a short panel has to scroll */
+.p2p-sheet-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  gap: 12px;
+  padding: 8px 20px 18px;
+  text-align: center;
+}
+
+.p2p-sheet-body > * {
+  flex: none;
+}
+
+.p2p-text,
+.p2p-note {
+  max-width: 360px;
+  margin: 0;
+  line-height: 1.45;
+}
+
+.p2p-text {
+  font-size: 0.9rem;
+}
+
+.p2p-note {
+  font-size: 0.78rem;
+  opacity: 0.6;
+}
+
+.p2p-note.warn {
+  color: #ffc857;
+  opacity: 1;
+}
+
+.p2p-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  opacity: 0.8;
+}
+
+.p2p-status::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ffc857;
+}
+
+.p2p-status.on::before {
+  background: #00F2B8;
+}
+
+.p2p-qr {
+  width: min(190px, 60%);
+  aspect-ratio: 1;
+  box-sizing: border-box;
+  padding: 10px;
+  border-radius: 16px;
   background: #fff;
+}
+
+.p2p-qr img {
+  display: block;
+  width: 100%;
+  height: 100%;
   image-rendering: pixelated;
 }
 
-.share-row {
+.p2p-pill {
   display: flex;
+  align-items: center;
   gap: 8px;
-  margin-bottom: 16px;
+  width: 100%;
+  max-width: 360px;
+  box-sizing: border-box;
+  padding: 4px 4px 4px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
 }
 
-.share-progress {
+.p2p-pill-input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.7);
+  font: inherit;
+  font-size: 0.8rem;
+}
+
+.p2p-sheet .p2p-pill-btn,
+.p2p-sheet .p2p-primary {
+  flex: none;
+  padding: 7px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: #00F2B8;
+  color: #171C2B;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.p2p-sheet .p2p-primary.danger {
+  background: #ff5470;
+  color: #fff;
+}
+
+.p2p-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 18px;
+}
+
+.p2p-sheet .p2p-link-btn {
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 0.82rem;
+}
+
+.p2p-sheet .p2p-link-btn:hover {
+  color: #00F2B8;
+}
+
+.p2p-sheet .p2p-link-btn.danger:hover {
+  color: #ff5470;
+}
+
+.p2p-progress {
   width: 100%;
-  margin-bottom: 14px;
+  max-width: 280px;
   accent-color: #00F2B8;
+}
+
+/* phones: the list area is short, so everything is a bit tighter (after the base rules on purpose) */
+@media (max-width: 768px) {
+  .p2p-sheet-head {
+    padding: 8px 10px 2px 16px;
+  }
+
+  .p2p-sheet-body {
+    gap: 8px;
+    padding: 6px 14px 64px;   /* the console button floats over the bottom corner */
+  }
+
+  .p2p-qr {
+    width: min(150px, 46%);
+    padding: 8px;
+  }
 }
 
 /* Unsupported-browser help dialog */

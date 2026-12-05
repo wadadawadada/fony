@@ -189,7 +189,7 @@
 
   .left-panel .player-controls {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) auto repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     align-items: center;
     justify-items: center;
     gap: 6px;
@@ -377,13 +377,16 @@
     margin-left: auto;
   }
 
-  #randomBtn.random-btn {
-    width: clamp(88px, 30vw, 116px);
-    height: 44px;
-    gap: 4px;
+  #randomBtn.random-btn,
+  #mobilePlayBtn.random-btn {
+    width: min(100%, 44px);
+    height: auto;
+    aspect-ratio: 1;
   }
 
-  #randomBtn.random-btn:hover {
+  #randomBtn.random-btn:hover,
+  #mobilePlayBtn.random-btn:hover,
+  #mobilePlayBtn.random-btn:active {
     transform: none;
   }
 
@@ -576,14 +579,26 @@
   }
 }
 
-/* Phones: the header icons sit in the logo's row inside the panel (they were
- * pinned to the screen corner, above and outside the logo line) and share one size. */
+/* Phones: the header icons sit in the logo's row inside the panel and share one size.
+ * Two go to the left corner (Nostr, My music), two to the right (Settings, theme),
+ * with the logo between them. */
 @media (max-width: 768px) {
   .top-bar-actions {
     position: absolute;
     top: 50%;
+    left: 0;
     right: 0;
     transform: translateY(-50%);
+    justify-content: flex-start;
+    pointer-events: none;   /* the strip lies over the logo; only the buttons take taps */
+  }
+
+  .top-bar-actions button {
+    pointer-events: auto;
+  }
+
+  .top-bar-actions #settingsBtn {
+    margin-left: auto;
   }
 
   .top-bar-actions .manifesto-button img,

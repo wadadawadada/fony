@@ -1,4 +1,4 @@
-// First visit: the two tools worth trying first (Random and FONY Music) are lit up for a few seconds with a short
+// First visit: the two tools worth trying first (Random and the top menu) are lit up for a few seconds with a short
 // caption, then everything fades away. A click, a key press or Esc dismisses it at once; the click still reaches
 // the button underneath.
 
@@ -41,7 +41,7 @@ function box(el) {
 
 async function show() {
   const targets = [
-    { el: document.querySelector(".top-bar-actions"), name: "Top menu", text: "Nostr, My music, FONY Music, settings and theme", round: false },
+    { el: document.querySelector(".top-bar-actions"), name: "Top menu", text: "Nostr, My music, settings and theme", round: false },
     { el: document.getElementById("randomBtn"), name: "Random", text: "a surprise station, one tap", round: true }
   ].map(t => ({ ...t, r: t.round ? box(t.el) : (box(t.el) && iconsBox(t.el)) })).filter(t => t.r)
   if (!targets.length) return

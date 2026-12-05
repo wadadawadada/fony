@@ -437,6 +437,9 @@ body .games-modal:not(.is-playing) .games-close {
 
 .cart-desc { color: #cfd3e4; }
 
+/* switched off (see index.html): other rules give the button a display, which would beat "hidden" */
+.top-bar-actions .nft-button[hidden] { display: none !important; }
+
 /* The FONY Music button lives in the top bar, so its look is here (always loaded); the studio's own styles
    are fetched on the first click (js/nft-loader.js). */
 .nft-button {

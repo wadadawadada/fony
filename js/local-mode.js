@@ -1,8 +1,8 @@
 // Explorer UI for the "My music" mode: root folders, sub-folder navigation and
 // custom playlists, rendered into the shared #playlist list.
 import * as lib from './local-library.js';
-import { listShares, stopShare } from './p2p/share.js';
-import { shareFlow, showShare } from './p2p/share-ui.js';
+import { listShares, getShare, shareKey, stopShare, stopSharesOf } from './p2p/share.js';
+import { shareFlow, closeShareSheet, confirmStopAll } from './p2p/share-ui.js';
 import * as remote from './p2p/remote.js';
 import { parseMagnet, formatSize } from './p2p/webtorrent.js';
 
@@ -52,6 +52,7 @@ function matches(text) {
 }
 
 function setView(next, { reveal = false } = {}) {
+  closeShareSheet();
   view = next;
   query = '';
   searchIndex = null;
@@ -403,65 +404,93 @@ function watchDurations() {
 // Only music from this computer can be shared: a received track would have to be downloaded first.
 const ownOnly = (root, action) => (root.remote ? [] : [action]);
 
-function shareFolder(root, path) {
+async function shareFolder(root, path) {
+  if (!(await lib.hasAccess(root)) && !(await lib.requestAccess(root))) return;
   return shareFlow({
-    key: `dir:${root.id}/${path.join('/')}`,
     label: path.length ? path[path.length - 1] : root.name,
-    getTracks: async () => {
-      if (!(await lib.hasAccess(root)) && !(await lib.requestAccess(root))) throw new Error('No access to folder');
-      const tracks = await lib.walkTracks(root, path);
-      return tracks.map(t => ({ ...t, name: t.path.slice(path.length).join('/') }));
-    }
+    source: { type: 'dir', rootId: root.id, path }
   });
 }
 
-// Playlists and favorites: a flat list, numbered to keep the order.
-function shareList(key, label, all) {
-  const tracks = all.filter(t => !remote.isRemoteId(t.rootId));
-  if (!tracks.length) { toast('Only music from this computer can be shared'); return; }
-  return shareFlow({
-    key,
-    label,
-    getTracks: async () => tracks.map((t, i) => ({
-      rootId: t.rootId,
-      path: t.path,
-      name: `${String(i + 1).padStart(3, '0')} - ${t.path[t.path.length - 1]}`
-    }))
-  });
+const hasOwnTracks = tracks => tracks.some(t => !remote.isRemoteId(t.rootId));
+
+async function shareList(label, source, tracks) {
+  if (!hasOwnTracks(tracks)) { toast('Only music from this computer can be shared'); return; }
+  for (const id of new Set(tracks.map(t => t.rootId))) {
+    const root = await lib.getRoot(id);
+    if (root && !(await lib.hasAccess(root))) await lib.requestAccess(root);
+  }
+  return shareFlow({ label, source });
 }
 
 function sharePlaylist(id) {
   const pl = lib.getPlaylist(id);
   if (!pl || !pl.tracks.length) { toast('Playlist is empty'); return; }
-  return shareList(`playlist:${pl.id}`, pl.name, pl.tracks);
+  return shareList(pl.name, { type: 'playlist', id: pl.id }, pl.tracks);
 }
 
 function shareFavorites() {
   const favs = lib.loadFavorites();
   if (!favs.length) { toast('No favorites yet'); return; }
-  return shareList('favorites', 'Favorites', favs);
+  return shareList('Favorites', { type: 'favorites' }, favs);
+}
+
+// A small mark on a folder or playlist that is being shared.
+function markShared(li, source) {
+  const share = getShare(shareKey(source));
+  if (!share) return li;
+  const badge = el('span', 'local-shared-badge' + (share.status === 'active' ? ' on' : ''), ICON.share);
+  badge.title = share.status === 'active' ? 'Shared' : 'Sharing is paused';
+  li.querySelector('.title-ellipsis').after(badge);
+  return li;
 }
 
 function shareSub(share) {
+  if (share.status === 'starting') return share.progress ? `preparing ${Math.floor(share.progress * 100)}%` : 'preparing…';
+  if (share.status === 'paused') return 'paused · click to resume';
+  if (share.status === 'error') return 'could not start · click to retry';
   const n = share.peers;
-  return n ? `${n} listener${n === 1 ? '' : 's'}` : 'waiting';
+  const who = n ? `${n} listener${n === 1 ? '' : 's'}` : 'waiting';
+  return share.linkChanged ? `${who} · new link` : who;
+}
+
+function openShare(key) {
+  const share = getShare(key);
+  if (!share) return;
+  return shareFlow({ label: share.label, source: share.source });
+}
+
+function sharingHead() {
+  const li = el('li', 'local-section local-section-sharing');
+  li.appendChild(el('span', '', 'Sharing'));
+  const b = el('button', 'local-stop-all');
+  b.type = 'button';
+  b.textContent = 'Stop all';
+  b.onclick = () => confirmStopAll();
+  li.appendChild(b);
+  return li;
 }
 
 function sharingRows() {
-  const rows = listShares().length ? [sectionRow('Sharing')] : [];
-  for (const share of listShares()) {
+  const shares = listShares();
+  if (!shares.length) return [];
+  const rows = [sharingHead()];
+  for (const share of shares) {
     const li = row({
       icon: ICON.share,
       label: share.label,
       sub: shareSub(share),
       cls: 'local-big',
-      onClick: () => showShare(share),
+      onClick: () => openShare(share.key),
       actions: [
-        [ICON.link, 'Link and QR code', () => showShare(share)],
+        share.status === 'active'
+          ? [ICON.link, 'Link and QR code', () => openShare(share.key)]
+          : [ICON.play, 'Resume sharing', () => openShare(share.key)],
         [ICON.stop, 'Stop sharing', () => stopShare(share.key)]
       ]
     });
     li.dataset.share = share.key;
+    li.dataset.status = share.status;
     rows.push(li);
   }
   return rows;
@@ -601,15 +630,17 @@ function onRemoteChanged() {
   ctx.list.querySelectorAll('li.local-track.p2p').forEach(paintRemoteTrack);
 }
 
-// A listener came or went: update the counters in place, redraw if the list itself changed.
+// A listener came or went: update the counters in place, redraw when a share
+// appeared, disappeared or changed its state (the marks on folders follow it).
+let sharesSeen = '';
+const sharesState = () => listShares().map(s => `${s.key}:${s.status}`).join('|');
 function onSharesChanged() {
-  if (!ctx || view.kind !== 'home' || query) return;
-  const shown = [...ctx.list.querySelectorAll('li[data-share]')];
-  const shares = listShares();
-  if (shown.length !== shares.length || shares.some((s, i) => shown[i].dataset.share !== s.key)) { render(); return; }
-  shares.forEach((s, i) => {
-    const sub = shown[i].querySelector('.local-sub');
-    if (sub) sub.textContent = shareSub(s);
+  if (!ctx || query) return;
+  if (sharesState() !== sharesSeen) { render(); return; }
+  ctx.list.querySelectorAll('li[data-share]').forEach(li => {
+    const share = getShare(li.dataset.share);
+    const sub = li.querySelector('.local-sub');
+    if (share && sub) sub.textContent = shareSub(share);
   });
 }
 
@@ -630,7 +661,7 @@ async function homeRows() {
       continue;
     }
     const granted = await lib.hasAccess(root);
-    rows.push(row({
+    rows.push(markShared(row({
       icon: granted ? ICON.folder : ICON.lock,
       label: root.name,
       cls: 'local-big',
@@ -650,11 +681,12 @@ async function homeRows() {
             okLabel: 'Remove'
           });
           if (!ok) return;
+          await stopSharesOf({ rootId: root.id });
           await lib.removeRoot(root.id);
           render();
         }]
       ]
-    }));
+    }), { type: 'dir', rootId: root.id, path: [] }));
   }
 
   // With folders present, the compact drop zone sits under the last folder.
@@ -667,7 +699,7 @@ async function homeRows() {
   rows.push(sectionRow('Playlists'));
   const favs = lib.loadFavorites();
   if (matches('favorites')) {
-    rows.push(row({
+    rows.push(markShared(row({
       icon: ICON.heartFill,
       label: 'Favorites',
       sub: `${favs.length} track${favs.length === 1 ? '' : 's'}`,
@@ -677,11 +709,11 @@ async function homeRows() {
         [ICON.play, 'Play favorites', () => playFavorites()],
         [ICON.share, 'Share favorites', () => shareFavorites()]
       ]
-    }));
+    }), { type: 'favorites' }));
   }
   const playlists = lib.loadPlaylists().filter(p => matches(p.name));
   for (const pl of playlists) {
-    rows.push(row({
+    rows.push(markShared(row({
       icon: ICON.playlist,
       label: pl.name,
       cls: 'local-big',
@@ -695,10 +727,10 @@ async function homeRows() {
           if (name) { lib.renamePlaylist(pl.id, name); render(); }
         }],
         [ICON.trash, 'Delete playlist', async () => {
-          if (await confirmDeletePlaylist(pl)) { lib.deletePlaylist(pl.id); render(); }
+          if (await confirmDeletePlaylist(pl)) { await stopSharesOf({ playlistId: pl.id }); lib.deletePlaylist(pl.id); render(); }
         }]
       ]
-    }));
+    }), { type: 'playlist', id: pl.id }));
   }
   const newRow = row({
     icon: ICON.list,
@@ -764,7 +796,7 @@ async function dirRows() {
   const files = listing.files.filter(matches);
   for (const d of dirs) {
     const path = [...view.path, d];
-    rows.push(row({
+    rows.push(markShared(row({
       icon: ICON.folder,
       label: d,
       onClick: () => setView({ kind: 'dir', rootId: root.id, path }),
@@ -773,7 +805,7 @@ async function dirRows() {
         [ICON.list, 'Add folder to playlist', b => pickPlaylist(b, () => lib.walkTracks(root, path))],
         ...ownOnly(root, [ICON.share, 'Share folder', () => shareFolder(root, path)])
       ]
-    }));
+    }), { type: 'dir', rootId: root.id, path }));
   }
   const stations = files.map(f => lib.makeStation({ rootId: root.id, path: [...view.path, f] }, root.name));
   stations.forEach((st, i) => rows.push(trackRow(st, i, () => ({ stations, start: i }))));
@@ -1001,7 +1033,7 @@ async function playlistRows() {
         if (name) { lib.renamePlaylist(pl.id, name); render(); }
       }],
       [ICON.trash, 'Delete playlist', async () => {
-        if (await confirmDeletePlaylist(pl)) { lib.deletePlaylist(pl.id); setView({ kind: 'home' }); }
+        if (await confirmDeletePlaylist(pl)) { await stopSharesOf({ playlistId: pl.id }); lib.deletePlaylist(pl.id); setView({ kind: 'home' }); }
       }]
     ]
   )];
@@ -1048,6 +1080,7 @@ async function favoritesRows() {
 async function render(resetScroll = false, revealActive = false) {
   if (!ctx) return;
   const token = ++renderToken;
+  sharesSeen = sharesState();
   let rows;
   try {
     rows = query && (view.kind === 'dir' || view.kind === 'home') ? await searchRows()
@@ -1216,6 +1249,7 @@ export async function restoreLastTrack() {
 }
 
 export function leaveLocalMode(keepTrack = false) {
+  closeShareSheet();
   document.querySelector('.local-lightbox')?.remove();
   revokeGallery();
   if (durationObserver) durationObserver.disconnect();

@@ -103,7 +103,8 @@ The event formats FONY publishes and reads are documented in [docs/nostr-events.
 ### Sharing your music
 
 - Music goes straight from your browser to the listener over [WebTorrent](https://webtorrent.io) (WebRTC). Pieces are read from the files on disk; FONY uploads and stores nothing.
-- **Keep the sharing tab open.** Closing or reloading it ends the share. Sharing the same unchanged music again gives the same link.
+- **Music is available while a FONY tab is open.** What you share is remembered on this device and starts again on the next visit; if the browser no longer allows reading the folder, the share waits as *paused* until you click it. Shared folders and playlists carry a mark, and **Stop all** ends everything at once.
+- Unchanged music keeps the same link. If files were added, removed or edited, the link changes the next time the share starts (it is marked *new link*).
 - **Anyone with the link can listen and download**, and peers can see each other's IP addresses. Stopping a share does not recall what was already downloaded.
 - A shared library behaves like a folder: browse, search, play, add to favorites and playlists. Its dot shows the state: connecting, online or offline.
 - A track is downloaded when it is first played (the next one ahead of time), so large lossless files take a while to start. Downloads are kept in memory only, until the page is closed.
@@ -161,6 +162,8 @@ A small NES-style game console, desktop only: click the gamepad icon next to the
 - **FONY Breaker** — a brick breaker with shaped levels, special bricks and power-ups; progress is saved locally.
 
 ### FONY Music
+
+> **Switched off for now.** The code stays in the repository, but the button is hidden and the loader is not included in `index.html`.
 
 A release studio for independent musicians (the disc icon in the top bar, desktop). A release is one **square HTML player NFT on Tezos**: the cover fills the player, the tracks form a playlist, and everything is minted as a single token through objkt's Minting Factory, so it shows up on objkt.com like any other NFT.
 

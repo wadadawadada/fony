@@ -72,12 +72,12 @@
   <link rel="stylesheet" href="/css/styles.css?v=20261129a">
   <link rel="stylesheet" href="/css/player.css?v=20261115c">
   <link rel="stylesheet" href="/css/chat.css?v=20261029">
-  <link rel="stylesheet" href="/css/design.css?v=20261129d">
-  <link rel="stylesheet" href="/css/local.css?v=20261205i">
-  <link rel="stylesheet" href="/css/mobile.css?v=20261129k">
+  <link rel="stylesheet" href="/css/design.css?v=20261205b">
+  <link rel="stylesheet" href="/css/local.css?v=20261205o">
+  <link rel="stylesheet" href="/css/mobile.css?v=20261205b">
   <link rel="stylesheet" href="/css/glass.css?v=20261128a">
   <link rel="stylesheet" href="/css/glass-gl.css?v=20261029">
-  <link rel="stylesheet" href="/css/games.css?v=4">
+  <link rel="stylesheet" href="/css/games.css?v=20261205">
   <link rel="stylesheet" href="/css/nostr.css?v=1">
   <link rel="stylesheet" href="/css/settings.css?v=11">
   <link rel="stylesheet" href="/css/topmenu.css?v=1">
@@ -98,7 +98,8 @@
           <button id="localModeBtn" class="local-mode-button" title="My music" aria-label="My music">
             <img src="/img/local_library.svg" alt="My music" id="localModeIcon">
           </button>
-          <button id="nftBtn" class="nft-button" title="FONY Music" aria-label="FONY Music: release your music on Tezos">
+          <!-- FONY Music is switched off for now: the button is hidden and js/nft-loader.js is not loaded (see the end of the page) -->
+          <button id="nftBtn" class="nft-button" title="FONY Music" aria-label="FONY Music: release your music on Tezos" hidden>
             <img src="/img/nft.svg" alt="FONY Music" id="nftBtnIcon">
           </button>
           <!-- games are parked: the button is hidden, js/games.js is still loaded and works if it is shown again -->
@@ -142,6 +143,10 @@
         <div class="left-stack">
           <img src="/img/shuffle.svg" alt="Shuffle" id="shuffleBtn" class="player-btn">
           <img src="/img/rr.svg" alt="Previous" id="rrBtn" class="player-btn">
+          <button id="mobilePlayBtn" class="player-btn random-btn" type="button" aria-label="Play">
+            <svg class="mp-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+            <svg class="mp-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></svg>
+          </button>
           <button id="randomBtn" class="player-btn random-btn" type="button" aria-label="Random station">
             <svg class="die-face" viewBox="0 0 24 24" aria-hidden="true"><rect class="die-body" x="3" y="3" width="18" height="18" rx="5"/><circle class="pip" cx="8" cy="8" r="1.8"/><circle class="pip" cx="12" cy="8" r="1.8"/><circle class="pip" cx="16" cy="8" r="1.8"/><circle class="pip" cx="8" cy="12" r="1.8"/><circle class="pip" cx="12" cy="12" r="1.8"/><circle class="pip" cx="16" cy="12" r="1.8"/><circle class="pip" cx="8" cy="16" r="1.8"/><circle class="pip" cx="12" cy="16" r="1.8"/><circle class="pip" cx="16" cy="16" r="1.8"/></svg>
           </button>
@@ -452,7 +457,8 @@
   <script type="module" src="/js/utils/favbutton.js"></script>
   <script type="module" src="/js/donate-modal.js"></script>
   <script type="module" src="/js/games.js"></script>
-  <script type="module" src="/js/nft-loader.js"></script>
+  <!-- FONY Music is switched off: to bring it back, restore this script and remove "hidden" from #nftBtn
+  <script type="module" src="/js/nft-loader.js"></script> -->
   <script type="module" src="/js/top-menu.js"></script>
 
 <div id="gifSearchModal" class="gif-search-modal" style="display:none;">

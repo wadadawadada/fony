@@ -983,8 +983,28 @@ body.dark .volume-slider .volume-knob {
   transform: translate(-50%, -50%) scale(1.05);
 }
 
+#mobilePlayBtn svg {
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
+}
+
+#mobilePlayBtn .mp-pause,
+#mobilePlayBtn.playing .mp-play {
+  display: none;
+}
+
+#mobilePlayBtn.playing .mp-pause {
+  display: block;
+}
+
 /* icon-only random button */
 @media (min-width: 769px) {
+  /* desktop has the big play button in the middle */
+  #mobilePlayBtn.random-btn {
+    display: none;
+  }
+
   #randomBtn.random-btn {
     width: 46px;
     height: 46px;
@@ -1042,12 +1062,11 @@ body.dark .volume-slider .volume-knob {
 
 /* mobile: compact round random button (mobile.css positions it) */
 @media (max-width: 768px) {
-  /* horizontal pill: die + label (the label is mobile-only, desktop is icon-only) */
-  #randomBtn.random-btn {
-    width: 132px;
-    height: 44px;
-    padding: 0 16px;
-    border-radius: var(--radius-pill);
+  /* play / pause and random: icon-only circles, like the rest of the row */
+  #randomBtn.random-btn,
+  #mobilePlayBtn.random-btn {
+    padding: 0;
+    border-radius: 50%;
     top: 160px;
   }
 
@@ -1077,12 +1096,6 @@ body.dark .volume-slider .volume-knob {
   /* room for the lowered random button */
   .left-panel .player-controls {
     margin-bottom: 34px;
-  }
-
-  #randomBtn.random-btn::after {
-    content: "Random";
-    font-size: var(--text-sm);
-    font-weight: 600;
   }
 }
 

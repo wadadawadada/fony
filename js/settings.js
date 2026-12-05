@@ -222,6 +222,8 @@ function openSettingsModal() {
     const sure = await confirmDialog({ title: "Reset the app?", text: "Favorites, custom playlists and all settings will be erased from this device.", okLabel: "Reset" });
     if (!sure) return;
     localStorage.clear();
+    // remembered shares live in IndexedDB too
+    try { indexedDB.deleteDatabase("fony-p2p"); } catch (e) {}
     // My music keeps its folder handles in IndexedDB; wipe them too
     new Promise(function(resolve) {
       try {

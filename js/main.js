@@ -12,6 +12,7 @@ import { unwrapProxyUrl } from './nostr/format.js'
 import { clearDiscogsInfo, refreshNowPlaying } from './nowplaying.js'
 import { isLocalSupported, prepareTrack, releaseTrack as releaseLocalTrack, isFavorite as isLocalFavorite, toggleFavorite as toggleLocalFavoriteTrack } from './local-library.js'
 import { enterLocalMode, leaveLocalMode, restoreLastTrack as restoreLastLocalTrack, syncActive as syncLocalActive, setLocalProgress, playRandom as playLocalRandom, revealPlaying as revealLocalPlaying, addShared } from './local-mode.js'
+import { restoreShares } from './p2p/share.js'
 import { hasRemote, isRemoteId, download as downloadShared, progress as sharedProgress, status as sharedStatus } from './p2p/remote.js'
 import { initCustomGenreSelect, setSelectedGenre, getSelectedGenre } from './custom-genre-select.js';
 import { pickPlaylist as pickTastePlaylist, trackListen, stopTracking as stopTasteTracking } from './taste.js';
@@ -1466,6 +1467,9 @@ function openMagnetLink() {
 // the same link pasted into the address bar of an open tab
 window.addEventListener("fony:magnet", openMagnetLink)
 
+// what was shared on the last visit starts again, after the app has settled
+setTimeout(restoreShares, 1500)
+
 function defaultPlaylist() {
   if (!allPlaylists.length) return
   const firstPlaylist = allPlaylists[0];
@@ -2556,6 +2560,19 @@ playlistElement.addEventListener("click", e => {
   const index = parseInt(li.dataset.index)
   onStationSelect(index)
 })
+
+// Phones hide the disc with its play button: this one in the controls row stands in for it.
+const mobilePlayBtn = document.getElementById("mobilePlayBtn")
+if (mobilePlayBtn && playPauseBtn) {
+  mobilePlayBtn.addEventListener("click", () => playPauseBtn.click())
+  const syncMobilePlay = () => {
+    const playing = !audioPlayer.paused
+    mobilePlayBtn.classList.toggle("playing", playing)
+    mobilePlayBtn.setAttribute("aria-label", playing ? "Pause" : "Play")
+  }
+  for (const type of ["play", "pause", "ended", "emptied"]) audioPlayer.addEventListener(type, syncMobilePlay)
+  syncMobilePlay()
+}
 
 if (playPauseBtn) {
   playPauseBtn.addEventListener("click", () => {
