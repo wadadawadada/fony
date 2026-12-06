@@ -903,6 +903,37 @@ body.dark .local-mode-button.active img {
   color: #fff;
 }
 
+/* a deleting button asks in its row (askInRow in local-mode.js) */
+#playlist li.arm-delete {
+  background: #ff5470 !important;
+  color: #fff !important;
+}
+
+#playlist li.arm-delete .title-ellipsis {
+  position: relative;
+  color: transparent !important;
+}
+
+#playlist li.arm-delete .title-ellipsis::after {
+  content: attr(data-ask);
+  position: absolute;
+  left: 0;
+  right: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #fff;
+}
+
+#playlist li.arm-delete .local-sub,
+#playlist li.arm-delete .local-shared-badge,
+#playlist li.arm-delete .local-dur {
+  visibility: hidden;
+}
+
+#playlist li.arm-delete .local-act:not([data-armed]) {
+  visibility: hidden;
+}
+
 /* favorite hearts */
 #playlist li .local-act.fav-on {
   color: #ff5c8a;

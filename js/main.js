@@ -1903,6 +1903,11 @@ function setRadioListeners() {
     toggleFavoritesSortVisibility(false);
   }
 
+  // rows were dragged: the list on screen is the new order
+  document.addEventListener("favoritesReordered", () => {
+    favoritesBaseList = applyFavoritesSorting(favoritesBaseList.slice());
+  });
+
   if (sortSelect) {
     sortSelect.value = getFavoritesSortMode();
     sortSelect.addEventListener("change", () => {

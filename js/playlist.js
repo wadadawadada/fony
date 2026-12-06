@@ -2,6 +2,7 @@ import { secureUrl } from './parsing.js';
 import { buildTuneLink } from './nostr/format.js';
 import { buildStationLink } from './share-link.js';
 import { loadCustomPlaylists } from './custom-playlists.js';
+import { makeReorderable } from './utils/reorder.js';
 import { getFavLogo, ensureFavLogo, applyAvatarLogo, pruneFavLogos, removeFavLogo, stationLogosEnabled } from './utils/favLogos.js';
 
 // Migration: old code had inverted checkbox logic — "Hide http stations" checked
@@ -363,7 +364,6 @@ export function renderPlaylist(playlistElement, stations, startIndex = 0, endInd
     li.dataset.stationUrl = station.url;
     li.classList.add("radio-mode");
     if (isFavoritesMode) {
-      li.draggable = true;
       li.classList.add("draggable-favorite");
     }
     const progressDiv = document.createElement("div");
@@ -555,91 +555,43 @@ export function renderPlaylist(playlistElement, stations, startIndex = 0, endInd
   }
   playlistElement.appendChild(fragment);
 
-  // Add drag-and-drop functionality for favorites
+  // Drag-and-drop ordering of favorites: the row follows the pointer, the others make room
   if (isFavoritesMode) {
-    let draggedElement = null;
-    const draggableItems = playlistElement.querySelectorAll(".draggable-favorite");
+    makeReorderable(playlistElement, {
+      items: ".draggable-favorite",
+      onReorder: allItems => {
+        const newOrder = allItems.map(el => el.dataset.stationUrl);
 
-    draggableItems.forEach(item => {
-      item.addEventListener("dragstart", (e) => {
-        draggedElement = item;
-        item.style.opacity = "0.3";
-        item.style.transform = "scale(0.98)";
-        item.style.boxShadow = "0 8px 16px rgba(0, 242, 184, 0.4)";
-        e.dataTransfer.effectAllowed = "move";
-        e.dataTransfer.setData("text/html", item.innerHTML);
-      });
-
-      item.addEventListener("dragover", (e) => {
-        e.preventDefault();
-        e.dataTransfer.dropEffect = "move";
-
-        if (item !== draggedElement) {
-          item.style.borderTop = "3px solid #00F2B8";
-          item.style.paddingTop = "8px";
+        // favorites in localStorage follow the new order; the ones not on screen
+        // (a search is active) stay after them instead of being lost
+        const favs = getFavorites();
+        const newFavs = [];
+        for (const url of newOrder) {
+          const fav = favs.find(f => f.url === url);
+          if (fav) newFavs.push(fav);
         }
-      });
+        favs.forEach(f => { if (!newOrder.includes(f.url)) newFavs.push(f); });
+        saveFavorites(newFavs);
 
-      item.addEventListener("dragleave", (e) => {
-        item.style.borderTop = "";
-        item.style.paddingTop = "";
-      });
+        // a hand-made order only holds in "Custom order": switch to it, or the
+        // next redraw would sort the list again
+        localStorage.setItem("favoritesSortMode", "custom");
+        const sortSelect = document.getElementById("favoritesSortSelect");
+        if (sortSelect) sortSelect.value = "custom";
+        document.dispatchEvent(new Event("favoritesReordered"));
 
-      item.addEventListener("drop", (e) => {
-        e.preventDefault();
-        item.style.borderTop = "";
-        item.style.paddingTop = "";
+        allItems.forEach((item, idx) => { item.dataset.index = idx; });
 
-        if (item !== draggedElement) {
-          // Reorder in DOM
-          if (draggedElement.compareDocumentPosition(item) & Node.DOCUMENT_POSITION_FOLLOWING) {
-            item.parentNode.insertBefore(draggedElement, item);
-          } else {
-            item.parentNode.insertBefore(draggedElement, item.nextSibling);
-          }
-
-          // Rebuild favorites array based on new DOM order
-          const allItems = playlistElement.querySelectorAll(".draggable-favorite");
-          const newOrder = Array.from(allItems).map(el => el.dataset.stationUrl);
-
-          // Update favorites in localStorage to match new DOM order
-          const favs = getFavorites();
-          const newFavs = [];
+        // so does the list the player steps through
+        if (window.currentPlaylist) {
+          const newPlaylist = [];
           for (const url of newOrder) {
-            const fav = favs.find(f => f.url === url);
-            if (fav) newFavs.push(fav);
+            const station = window.currentPlaylist.find(s => s.url === url);
+            if (station) newPlaylist.push(station);
           }
-          saveFavorites(newFavs);
-
-          // Update indices for all items
-          allItems.forEach((item, idx) => {
-            item.dataset.index = idx;
-            item.style.transition = "all 0.3s ease";
-          });
-
-          // Update window.currentPlaylist to match new order
-          if (window.currentPlaylist) {
-            const newPlaylist = [];
-            for (const url of newOrder) {
-              const station = window.currentPlaylist.find(s => s.url === url);
-              if (station) newPlaylist.push(station);
-            }
-            window.currentPlaylist.splice(0, window.currentPlaylist.length, ...newPlaylist);
-          }
+          window.currentPlaylist.splice(0, window.currentPlaylist.length, ...newPlaylist);
         }
-      });
-
-      item.addEventListener("dragend", (e) => {
-        draggedElement.style.opacity = "1";
-        draggedElement.style.transform = "";
-        draggedElement.style.boxShadow = "";
-        draggedElement.style.borderTop = "";
-        draggedElement.style.paddingTop = "";
-        draggableItems.forEach(i => {
-          i.style.borderTop = "";
-          i.style.paddingTop = "";
-        });
-      });
+      }
     });
 
     // Ensure colors are set correctly for current theme

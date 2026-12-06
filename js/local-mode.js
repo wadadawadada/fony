@@ -159,7 +159,44 @@ function pickPlaylist(anchor, getTracks) {
 
 // ---- rows -------------------------------------------------------------
 
-function actionBtn(icon, title, fn) {
+// A deleting button asks inside its own row, like the Favorites list does: with a
+// mouse the row turns red and its name becomes the question while the pointer is
+// on the button, and one click deletes. Without hover (touch, keyboard) the first
+// press only shows the question and the second one deletes.
+function askInRow(b, question, fn) {
+  const canHover = window.matchMedia('(hover: hover)').matches;
+  const row = () => b.closest('li');
+  const arm = () => {
+    const li = row();
+    if (!li) return;
+    li.classList.add('arm-delete');
+    const name = li.querySelector('.title-ellipsis');
+    if (name) name.dataset.ask = question;
+    b.dataset.armed = '1';
+  };
+  const disarm = () => {
+    row()?.classList.remove('arm-delete');
+    delete b.dataset.armed;
+  };
+  if (canHover) {
+    b.addEventListener('mouseenter', arm);
+    b.addEventListener('mouseleave', disarm);
+  }
+  b.addEventListener('blur', disarm);
+  b.onclick = e => {
+    e.stopPropagation();
+    if (!b.dataset.armed) {
+      arm();
+      // a tap anywhere else takes the question back
+      document.addEventListener('pointerdown', ev => { if (!b.contains(ev.target)) disarm(); }, { capture: true, once: true });
+      return;
+    }
+    disarm();
+    fn(b, e);
+  };
+}
+
+function actionBtn(icon, title, fn, question) {
   const b = el('button', 'local-act', icon);
   b.type = 'button';
   setTip(b, title);
@@ -167,6 +204,7 @@ function actionBtn(icon, title, fn) {
     e.stopPropagation();
     fn(b, e);
   };
+  if (question) askInRow(b, question, fn);
   return b;
 }
 
@@ -224,14 +262,6 @@ export function confirmDialog({ title, text, okLabel = 'OK', danger = true }) {
     overlay.appendChild(box);
     document.body.appendChild(overlay);
     ok.focus();
-  });
-}
-
-function confirmDeletePlaylist(pl) {
-  return confirmDialog({
-    title: 'Delete playlist?',
-    text: `“${pl.name}” will be deleted. Your music files are not affected.`,
-    okLabel: 'Delete'
   });
 }
 
@@ -594,15 +624,9 @@ function remoteRootRow(first) {
       [ICON.play, 'Play folder', () => playFolder(root, [])],
       [ICON.list, 'Add folder to playlist', b => pickPlaylist(b, () => lib.walkTracks(root, []))],
       [ICON.trash, 'Remove shared library', async () => {
-        const ok = await confirmDialog({
-          title: 'Remove shared library?',
-          text: `“${root.name}” will be removed from your library. You can add it again with its link.`,
-          okLabel: 'Remove'
-        });
-        if (!ok) return;
         await lib.removeRoot(root.id);
         render();
-      }]
+      }, 'Remove library?']
     ]
   });
   li.dataset.remote = root.id;
@@ -697,16 +721,10 @@ async function homeRows() {
         [ICON.list, 'Add folder to playlist', b => pickPlaylist(b, () => lib.walkTracks(root, []))],
         [ICON.share, 'Share folder', () => shareFolder(root, [])],
         [ICON.trash, 'Remove folder from library', async () => {
-          const ok = await confirmDialog({
-            title: 'Remove folder?',
-            text: `“${root.name}” will be removed from your library. Files on disk stay untouched.`,
-            okLabel: 'Remove'
-          });
-          if (!ok) return;
           await stopSharesOf({ rootId: root.id });
           await lib.removeRoot(root.id);
           render();
-        }]
+        }, 'Remove folder?']
       ]
     }), { type: 'dir', rootId: root.id, path: [] }));
   }
@@ -749,8 +767,10 @@ async function homeRows() {
           if (name) { lib.renamePlaylist(pl.id, name); render(); }
         }],
         [ICON.trash, 'Delete playlist', async () => {
-          if (await confirmDeletePlaylist(pl)) { await stopSharesOf({ playlistId: pl.id }); lib.deletePlaylist(pl.id); render(); }
-        }]
+          await stopSharesOf({ playlistId: pl.id });
+          lib.deletePlaylist(pl.id);
+          render();
+        }, 'Delete playlist?']
       ]
     }), { type: 'playlist', id: pl.id }));
   }
@@ -1054,8 +1074,10 @@ async function playlistRows() {
         if (name) { lib.renamePlaylist(pl.id, name); render(); }
       }],
       [ICON.trash, 'Delete playlist', async () => {
-        if (await confirmDeletePlaylist(pl)) { await stopSharesOf({ playlistId: pl.id }); lib.deletePlaylist(pl.id); setView({ kind: 'home' }); }
-      }]
+        await stopSharesOf({ playlistId: pl.id });
+        lib.deletePlaylist(pl.id);
+        setView({ kind: 'home' });
+      }, 'Delete playlist?']
     ]
   )];
 
