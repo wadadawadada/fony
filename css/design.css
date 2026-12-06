@@ -1747,6 +1747,17 @@ body.glass .center-circle.has-cover::after {
   order: -1;
 }
 
+/* the "http" tag shows only on the station that is playing */
+#playlist li:not(.active) > .http-tag {
+  display: none !important;
+}
+
+/* Favorites: the playing row has no broadcast icon (the accent row already shows it) */
+#playlist li.active.draggable-favorite:not(.local-row)::before {
+  content: none !important;
+  display: none !important;
+}
+
 /* radio stations: the station logo replaces the broadcast icon when one is found */
 #playlist li.active.has-logo:not(.local-row)::before {
   content: "" !important;
@@ -1790,7 +1801,8 @@ body.glass .center-circle.has-cover::after {
 
 /* the first thing after the title pushes the whole group to the right */
 #playlist li.radio-mode > span[style*="rgba(14, 139, 106"],
-#playlist li.radio-mode > .title-ellipsis + .fav-slot {
+#playlist li.radio-mode > .title-ellipsis + .fav-slot,
+#playlist li.radio-mode:not(.active) > .http-tag + .fav-slot { /* the tag is hidden here */
   margin-left: auto !important; /* beats the inline 10px */
 }
 

@@ -377,6 +377,7 @@ export function renderPlaylist(playlistElement, stations, startIndex = 0, endInd
     if (!USE_ONLY_HTTPS && station.originalUrl && station.originalUrl.startsWith("http://")) {
       const httpLabel = document.createElement("span");
       httpLabel.textContent = " http";
+      httpLabel.className = "http-tag";
       httpLabel.style.color = "rgba(14, 139, 106, 0.5)";
       httpLabel.style.fontSize = "0.9em";
       li.appendChild(httpLabel);
