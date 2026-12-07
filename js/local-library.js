@@ -296,6 +296,20 @@ function parseFileName(base) {
   return m ? { artist: m[1].trim(), title: m[2].trim() } : { artist: '', title: clean };
 }
 
+// Albums often have neither an artist tag nor an artist in the file name, but the folder says
+// "Artist - 1970 - Album". Without it Discogs finds somebody else's song of the same name.
+function artistFromFolders(station) {
+  const folders = [...station.path.slice(0, -1)].reverse();
+  folders.push(station.folderName || '');
+  for (const folder of folders) {
+    const m = folder.replace(/_/g, ' ').match(/^\s*(.+?)\s+[-–]\s+\S/);
+    const name = m ? m[1].trim() : '';
+    // a year, a disc number or a compilation is not an artist
+    if (name && !/^([\[(]?\d{4}[\])]?|(cd|dis[ck])\s*\d*|\d{1,3}|va|various( artists)?)$/i.test(name)) return name;
+  }
+  return '';
+}
+
 let tagsLib = null;
 function loadTagsLib() {
   if (!tagsLib) {
@@ -416,7 +430,7 @@ export async function prepareTrack(station, isStale = () => false) {
   return {
     url: current.url,
     title: (tags.title || '').trim() || fallback.title,
-    artist: (tags.artist || '').trim() || fallback.artist,
+    artist: (tags.artist || '').trim() || fallback.artist || artistFromFolders(station),
     album: tags.album || '',
     cover: current.cover
   };

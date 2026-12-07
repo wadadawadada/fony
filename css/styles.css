@@ -1471,8 +1471,11 @@ body.dark .logo {
   height: 24px;
 }
 
-#addPlaylistBtn:hover {
-  background: rgba(255, 255, 255, 0.15);
+/* only with a real pointer: a touch leaves :hover stuck, and the button looked pressed */
+@media (hover: hover) {
+  #addPlaylistBtn:hover {
+    background: rgba(255, 255, 255, 0.15);
+  }
 }
 
 /* Add Playlist drawer: slides open inside the right panel, between the genre bar and the station list,
@@ -2775,7 +2778,7 @@ body.playlist-search-mode #addPlaylistBtn { color: #00F2B8; }
 @media (prefers-reduced-motion: reduce) { .pl-search-drop { animation: none; } }
 
 /* The search field shows only a magnifier while closed (its placeholder is transparent in design.css/glass.css).
-   Once it is open the hint text appears: "Search across all genres", "Search favorites", "Search playlists…" in
+   Once it is open the hint text appears: "Search all genres", "Search favorites", "Search playlists…" in
    playlist-add mode. Small font on the placeholder only; the field keeps 16px so iOS does not zoom.
    "Open" follows the layout rules: on phones (mobile.css) the field is open only while focused, on wide screens
    (design.css) also while hovered. Using :hover on phones left the hint showing on the folded field, because a

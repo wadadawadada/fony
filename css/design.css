@@ -304,7 +304,7 @@
 }
 
 .station-label {
-  font-size: var(--text-lg);
+  font-size: var(--text-md);
   font-weight: 600;
   letter-spacing: -0.01em;
 }
@@ -1105,6 +1105,20 @@ body.reorder-active {
     padding: 0;
     border-radius: 50%;
     top: 160px;
+  }
+
+  /* play / pause keeps the colours of the big desktop button */
+  #mobilePlayBtn.player-btn.random-btn {
+    --btn-bg: linear-gradient(145deg, #2dffd0 0%, #00d6a2 100%);
+    --btn-edge: rgba(255, 255, 255, 0.35);
+    --btn-shadow: 0 10px 22px rgba(0, 0, 0, 0.22), 0 2px 5px rgba(0, 0, 0, 0.14);
+    --btn-hl: inset 0 2px 0 rgba(255, 255, 255, 0.55), inset 0 -4px 10px rgba(0, 120, 90, 0.35);
+    color: #0B1020;
+  }
+
+  body.glass #mobilePlayBtn.player-btn.random-btn {
+    --btn-bg: linear-gradient(145deg, rgba(120, 255, 228, 0.80) 0%, rgba(0, 220, 170, 0.50) 55%, rgba(60, 255, 215, 0.66) 100%);
+    --btn-edge: rgba(255, 255, 255, 0.65);
   }
 
   /* mobile.css gives the right panel 40px of top padding; the genre row needs far less */

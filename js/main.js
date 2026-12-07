@@ -298,7 +298,7 @@ function updateSearchInputByMode() {
   if (!sIn) return
   const mode = getEffectiveMode()
   const placeholders = {
-    radio: radioSearchLoading ? "Searching across all genres..." : "Search across all genres",
+    radio: radioSearchLoading ? "Searching…" : "Search all genres",
     favorites: "Search favorites"
   }
   sIn.placeholder = placeholders[mode] || "Search"
@@ -1111,7 +1111,7 @@ function switchToRadio(restorePlayback = true) {
       </div>
       <button id="addPlaylistBtn" title="Add custom playlist" aria-label="Add custom playlist"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h12M4 12h12M4 18h8M18 15v6M15 18h6"/></svg></button>
       <div class="search-wrapper">
-        <input type="text" id="searchInput" class="genre-search" name="fony-station-search" autocomplete="off" spellcheck="false" placeholder="Search all radio playlists">
+        <input type="text" id="searchInput" class="genre-search" name="fony-station-search" autocomplete="off" spellcheck="false" placeholder="Search all genres">
         <span id="clearSearch">×</span>
       </div>
       <img src="/img/radio.svg" alt="Radio Mode" id="radioModeBtn" style="cursor: pointer; width: 28px; height: 28px; display: none;">
@@ -3571,10 +3571,20 @@ document.addEventListener('keydown', (e) => {
   }
 }, true);
 
-// keep focus in the field while a result is pressed (otherwise the field collapses on phones before the tap lands)
+// keep focus in the field while a result or its own buttons are pressed (otherwise the field collapses on phones before the tap lands)
 document.addEventListener('mousedown', (e) => {
-  if (plSearchMode && e.target.closest && e.target.closest('#plSearchDrop')) e.preventDefault();
+  if (plSearchMode && e.target.closest && e.target.closest('#plSearchDrop, #addPlaylistBtn, #clearSearch')) e.preventDefault();
 }, true);
+
+// The field can fold without any click (keyboard closed, a swipe elsewhere): with no results to pick from,
+// the mode ends with it, so the + button does not stay on.
+document.addEventListener('focusout', (e) => {
+  if (!plSearchMode || !e.target || e.target.id !== 'searchInput') return;
+  setTimeout(() => {
+    if (!document.hasFocus() || document.activeElement?.id === 'searchInput') return;
+    if (!document.querySelector('#plSearchList .pl-search-option')) exitPlaylistSearchMode();
+  }, 200);
+});
 
 document.addEventListener('click', (e) => {
   if (!plSearchMode) return;

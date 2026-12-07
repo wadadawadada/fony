@@ -239,16 +239,20 @@ border: none;
 }
 
 #mobileChatCloseBtn {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 50%;
   background: none;
-  border: none;
-  font-size: 1.6rem;
-  font-weight: 900;
-  color: #ffffff;
+  border: 1px solid rgba(0, 242, 184, 0.45);
+  color: #00F2B8;
   cursor: pointer;
-  /* padding: 0 10px; */
-  /* line-height: 1; */
   user-select: none;
-  font-family: 'Ruda', sans-serif;
+  -webkit-tap-highlight-color: transparent;
 }
 
 #mobileChatGenre {
@@ -381,9 +385,9 @@ border: none;
 
 .discogs-album {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
   max-width: 100%;
 }
 
@@ -409,6 +413,13 @@ border: none;
   gap: 8px;
   max-width: 100%;
   text-align: left;
+}
+
+.discogs-icon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  align-self: center;
 }
 
 .discogs-key {

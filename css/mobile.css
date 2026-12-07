@@ -747,7 +747,7 @@
   .screen .station-badge .badge-flag { display: block; width: 20px; height: 14px; object-fit: contain; border-radius: 2px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18); }
   .screen .station-badge .badge-text { padding: 1px 8px; border-radius: 999px; background: rgba(0, 242, 184, 0.14); color: #00F2B8; }
 
-  .screen .station-label { font-size: 1.1rem; }
+  .screen .station-label,
   .screen .track-name { font-size: 0.95rem; }
 
   /* running text fades out at the edges instead of being cut by the pill's rounded corner */

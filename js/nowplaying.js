@@ -91,6 +91,16 @@ function extractCoverFromDiscogsHtml(html) {
 
 let discogsSeq = 0;
 
+// Line icons like in My music. The stroke is set here, so the theme's text colour does not repaint them.
+const infoIcon = d => `<svg class="discogs-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#00F2B8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const INFO_ICONS = {
+  album: infoIcon('<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'),
+  year: infoIcon('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
+  country: infoIcon('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/>'),
+  label: infoIcon('<path d="M3 5a2 2 0 0 1 2-2h7l9 9-9 9-9-9z"/><circle cx="8" cy="8" r="1"/>'),
+  genre: infoIcon('<path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/>')
+};
+
 export async function showDiscogsInfo() {
   const nowPlaying = getNowPlayingText();
   const seq = ++discogsSeq;
@@ -138,54 +148,40 @@ export async function showDiscogsInfo() {
 
     const text = tempDiv.textContent;
 
-    // Извлечение Album и Year вместе
-    const albumYearLineMatch = text.match(/🎵 Album:\s*(.*?)\s*📅 Year:\s*(\d{4})/i);
-    let album = "Unknown";
-    let year = "Unknown";
+    // Album and Year share a line. Discogs often lacks a year or a country: show what there is.
+    const albumYear = text.match(/Album:\s*(.*?)\s*📅 Year:\s*([^\n]*)/i);
+    if (!albumYear) return; // no release found
 
-    if (albumYearLineMatch) {
-      album = albumYearLineMatch[1].trim();
-      year = albumYearLineMatch[2].trim();
-    } else {
-      const albumMatch = text.match(/Album:\s*([^\n]+)/i);
-      if (albumMatch) album = albumMatch[1].trim();
-
-      const yearMatch = text.match(/Year:\s*(\d{4})/i);
-      if (yearMatch) year = yearMatch[1].trim();
-    }
-
-    const countryMatch = text.match(/Country:\s*([^\n]+)/i);
-    const labelMatch = text.match(/Label:\s*([^\n]+)/i);
-    const genreMatch = text.match(/Genre:\s*([^\n]+)/i);
-
-    const country = countryMatch ? countryMatch[1].trim() : "Unknown";
-    const label = labelMatch ? labelMatch[1].trim() : "Unknown";
-    const genre = genreMatch ? genreMatch[1].trim() : "Unknown";
-
-    const fields = [album, year, country, label, genre];
-
-    if (fields.some(f => f.toLowerCase() === "unknown")) {
-      return;
-    }
+    const field = name => {
+      const m = text.match(new RegExp(name + ":\\s*([^\\n]+)", "i"));
+      const value = m ? m[1].trim() : "";
+      return value.toLowerCase() === "unknown " + name.toLowerCase() ? "" : value;
+    };
+    const album = albumYear[1].trim();
+    const year = (albumYear[2].match(/^\d{4}/) || [""])[0];
+    const country = field("Country");
+    const label = field("Label");
+    const genre = field("Genre");
 
     const query = encodeURIComponent(`${artist} ${track}`);
 
     const esc = v => String(v).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
-    const chip = (icon, key, val) =>
-      `<div class="discogs-chip"><span class="discogs-key">${icon} ${key}</span><span class="discogs-val">${esc(val)}</span></div>`;
+    const chip = (icon, key, val) => !val ? "" :
+      `<div class="discogs-chip">${icon}<span class="discogs-key">${key}</span><span class="discogs-val">${esc(val)}</span></div>`;
 
     // Album on its own line (it is the long one), the short facts in an even grid, links underneath
     discogsContainer.innerHTML = `
       <div class="discogs-info">
         <div class="discogs-album">
-          <span class="discogs-key">🎵 Album</span>
+          ${INFO_ICONS.album}
+          <span class="discogs-key">Album</span>
           <span class="discogs-album-title">${esc(album)}</span>
         </div>
         <div class="discogs-meta">
-          ${chip("📅", "Year", year)}
-          ${chip("🌍", "Country", country)}
-          ${chip("🏷️", "Label", label)}
-          ${chip("🎶", "Genre", genre)}
+          ${chip(INFO_ICONS.year, "Year", year)}
+          ${chip(INFO_ICONS.country, "Country", country)}
+          ${chip(INFO_ICONS.label, "Label", label)}
+          ${chip(INFO_ICONS.genre, "Genre", genre)}
         </div>
         <div class="discogs-links">
           <a data-keep-color href="https://www.youtube.com/results?search_query=${query}" target="_blank" rel="noopener noreferrer">YouTube</a>
