@@ -20,8 +20,6 @@
   - [Equalizer & Visualizers](#equalizer--visualizers)
   - [Favorites & Collection](#favorites--collection)
   - [Theming & Skins](#theming--skins)
-  - [Games](#games)
-  - [FONY Music](#fony-music)
   - [Settings & Data Backup](#settings--data-backup)
   - [Fonypedia](#fonypedia)
 - [Architecture](#architecture)
@@ -136,7 +134,7 @@ The console answers in the language chosen in *Settings → Interface → AI lan
 
 The console also runs a rotating "tips" walkthrough of app features on first use.
 
-Every 8–10 minutes (first one after ~2 minutes) a small animated "Did you know?" card with a tip from the same library appears in the console. It never interrupts typing, a game or a hidden console, doesn't repeat a tip until all were shown, and can be switched off with "Hide tips" or in Settings → Console tips.
+Every 8–10 minutes (first one after ~2 minutes) a small animated "Did you know?" card with a tip from the same library appears in the console. It never interrupts typing or a hidden console, doesn't repeat a tip until all were shown, and can be switched off with "Hide tips" or in Settings → Console tips.
 
 ### Now Playing & Metadata
 
@@ -160,26 +158,6 @@ Every 8–10 minutes (first one after ~2 minutes) a small animated "Did you know
 - Light/dark theme toggle with a matching icon set for each mode.
 - Procedurally generated background "skins" (see `/skins` above) layered independently on top of the light/dark theme.
 
-### Games
-
-A small NES-style game console, desktop only: click the gamepad icon next to the Nostr button and the console opens over the player. Games sit on a cartridge shelf and react to the music through the player's audio analyser.
-
-- **FONY Flappy** — a bouncing vinyl flies through columns of spectrum bars; you have lives.
-- **FONY Breaker** — a brick breaker with shaped levels, special bricks and power-ups; progress is saved locally.
-
-### FONY Music
-
-> **Switched off for now.** The code stays in the repository, but the button is hidden and the loader is not included in `index.html`.
-
-A release studio for independent musicians (the disc icon in the top bar, desktop). A release is one **square HTML player NFT on Tezos**: the cover fills the player, the tracks form a playlist, and everything is minted as a single token through objkt's Minting Factory, so it shows up on objkt.com like any other NFT.
-
-- **FONY Music tab** — the gallery of releases made with FONY, playable in place; search, "All releases / Mine". Approved musicians are marked **FONY artist**.
-- **Mint factory** — a step-by-step wizard: connect a Tezos wallet (Beacon; Kukai works as a browser wallet), add your own [Pinata](https://pinata.cloud) key, pick or create an objkt collection, add the cover and tracks (drag and drop, or My music), set editions, royalties and tags, then mint. The tracks and cover are pinned to IPFS as one folder; a draft is kept in the browser for up to seven days.
-- **Onboard** — musicians apply to FONY Music: connect a wallet, sign a short text to prove it is theirs, fill in a short form. Once the application is approved, you get a one-time grant of tez for network fees.
-- **About** — what the studio does and answers to common questions.
-
-FONY never sees a private key: the wallet signs every transaction. The studio, its styles and the wallet libraries are loaded only when the button is pressed and are released again when the window is closed.
-
 ### Settings & Data Backup
 
 Open it from the settings icon. Options are grouped into Playback, Interface and Data:
@@ -189,7 +167,7 @@ Open it from the settings icon. Options are grouped into Playback, Interface and
 - Left-handed layout (mirrors the UI on wide viewports), station icons on/off, glass ripple effect.
 - AI language: the language the console answers in (20 languages, or Auto).
 - Backup the app's local data to a JSON file, restore from a backup, or fully reset the app (asks for confirmation).
-- The backup covers everything stored in the browser's `localStorage`: favorites, custom and My music playlists, collection, skins, Random taste, game progress and all settings. Folder access granted for My music lives in the browser itself and can't be exported, so on another browser or device you'll need to add those folders again.
+- The backup covers everything stored in the browser's `localStorage`: favorites, custom and My music playlists, collection, skins, Random taste and all settings. Folder access granted for My music lives in the browser itself and can't be exported, so on another browser or device you'll need to add those folders again.
 
 ### Fonypedia
 
@@ -206,8 +184,7 @@ FONY is a **static, vanilla JavaScript web app** — no framework, no bundler, n
 - **Backend:** dynamic functionality (AI chat, stream proxying for mixed-content/iOS HLS relay, Discogs lookups, the community playlist catalog index and search at `/api/catalog/playlists`) is handled by an external API service, not included in this repository. The one Netlify serverless function in this repo ([netlify/functions/get-config.js](netlify/functions/get-config.js)) is currently a stub.
 - **Nostr:** plain WebSocket connections to user-configurable relays (`js/nostr/client.js`), no backend required. [`nostr-tools`](https://github.com/nbd-wtf/nostr-tools) is pinned and loaded from a CDN **only when Nostr mode is opened**, so people who never use Nostr download nothing extra. The pure format/validation logic in `js/nostr/format.js` is unit-tested, as is the station share-link format in `js/share-link.js`: `node --test tests/*.test.mjs`.
 - **P2P sharing:** `js/p2p/*`. WebTorrent is pinned and loaded from jsDelivr only when something is shared or a shared library is open.
-- **FONY Music:** `js/nft-loader.js` fetches the studio (`js/nft-studio.js`, `js/nft/*`) only on the first click. Tezos access uses Taquito and Beacon (loaded from esm.sh), release data comes from objkt's public GraphQL API and TzKT, files go to IPFS through the musician's own Pinata key.
-- **External services used:** Discogs (via backend proxy), public Nostr relays (only when Nostr is used), objkt, TzKT, Pinata and a Tezos RPC node (only when FONY Music is used), GitHub's API (called by the backend, not the browser, for the community playlist catalog; the browser only loads the chosen playlist from raw.githubusercontent.com), and Google Analytics (for basic usage stats).
+- **External services used:** Discogs (via backend proxy), public Nostr relays (only when Nostr is used), GitHub's API (called by the backend, not the browser, for the community playlist catalog; the browser only loads the chosen playlist from raw.githubusercontent.com), and Google Analytics (for basic usage stats).
 
 ## Running Locally
 
