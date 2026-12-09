@@ -12,7 +12,7 @@ import { withLanguage } from "./ai-language.js"
 
 const BACKEND = window.FONY_BACKEND_URL || "https://fonyserver.up.railway.app"
 const MAX_COLLECTION = 80       // tracks sent to the AI
-const ASK = 5                   // tracks requested per round (a couple may not survive the check); each one costs a Discogs request
+const ASK = 5                   // tracks requested per round (some may not survive the check); each one costs a Discogs request
 const SHOW = 3                  // tracks shown per round
 const FIRST = 1950              // first decade on the years slider
 const DECADES = 8               // 1950s ... 2020s
@@ -218,12 +218,12 @@ const css = `
 .rec-range { position: relative; height: 22px; }
 .rec-range::before, .rec-fill { content: ""; position: absolute; top: 9px; height: 4px; border-radius: 2px; }
 .rec-range::before { left: 8px; right: 8px; background: rgba(120, 130, 140, 0.28); }
-.rec-fill { background: linear-gradient(90deg, rgba(0, 242, 184, 0.5), #00F2B8); box-shadow: 0 0 8px rgba(0, 242, 184, 0.5); }
+.rec-fill { background: linear-gradient(90deg, rgba(0, 242, 184, 0.5), #00F2B8); }
 .rec-range input { position: absolute; left: 0; top: 0; width: 100%; height: 22px; margin: 0; background: none; pointer-events: none; -webkit-appearance: none; appearance: none; outline: none; }
 .rec-range input::-webkit-slider-runnable-track { background: none; height: 22px; }
 .rec-range input::-moz-range-track { background: none; height: 22px; }
-.rec-range input::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; cursor: grab; width: 16px; height: 16px; margin-top: 3px; border-radius: 50%; background: #00F2B8; border: 3px solid #0f1624; box-shadow: 0 0 0 1px #00F2B8, 0 0 10px rgba(0, 242, 184, 0.7); transition: transform 0.12s; }
-.rec-range input::-moz-range-thumb { pointer-events: auto; cursor: grab; width: 10px; height: 10px; border-radius: 50%; background: #00F2B8; border: 3px solid #0f1624; box-shadow: 0 0 0 1px #00F2B8, 0 0 10px rgba(0, 242, 184, 0.7); }
+.rec-range input::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; cursor: grab; width: 16px; height: 16px; margin-top: 3px; border-radius: 50%; background: #00F2B8; border: 3px solid #0f1624; box-shadow: 0 0 0 1px #00F2B8; transition: transform 0.12s; }
+.rec-range input::-moz-range-thumb { pointer-events: auto; cursor: grab; width: 10px; height: 10px; border-radius: 50%; background: #00F2B8; border: 3px solid #0f1624; box-shadow: 0 0 0 1px #00F2B8; }
 .rec-range input:active::-webkit-slider-thumb { transform: scale(1.2); cursor: grabbing; }
 .rec-ticks { position: relative; height: 14px; font-size: 0.72em; }
 .rec-ticks span { position: absolute; top: 0; transform: translateX(-50%); opacity: 0.38; transition: opacity 0.15s, color 0.15s; white-space: nowrap; }
@@ -399,7 +399,7 @@ async function runRoundInner(root, card) {
     const rank = { ok: 0, partial: 1, error: 1, miss: 2 }
     const sorted = [...checked].sort((a, b) => rank[a.status] - rank[b.status])
     let keep = reachable ? sorted.filter(t => t.status !== "miss") : sorted
-    if (reachable && keep.length < 3) keep = sorted
+    if (reachable && keep.length < SHOW) keep = sorted
     // the chosen years are a hard limit: a track whose real year is outside them is dropped
     const [from, to] = yearRange(card)
     keep = keep.map(decorate).filter(t => !t.year || (t.year >= from && t.year <= to)).slice(0, SHOW)

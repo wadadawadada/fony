@@ -7,7 +7,7 @@
   var KEY = "chatHeight";
   var MIN = 120;
   var GAP = 30;
-  var MIN_SCALE = 0.4;
+  var MIN_SCALE = 0.55;
   // below this scale the controls stop shrinking and lay out in one row instead
   // (was 0.62: the stacked layout got quite small before it switched)
   var ROW_AT = 0.8;

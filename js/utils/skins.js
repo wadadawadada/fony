@@ -283,9 +283,13 @@ function mountSkinCard(card, albumArtUrl) {
     if (act === "cat") {
       const skin = generateSkin(isDark, el.dataset.cat || null);
       applySkinStyles(skin.left, skin.right, isDark, skin.anchor || null, skin.name);
+      saveSkinToStorage(); // the skin on screen is remembered right away
     } else if (act === "slot") {
       const s = loadSlots()[Number(el.dataset.idx)];
-      if (s) applySkinStyles(s.left, s.right, isDark, s.anchor || null, s.name || null);
+      if (s) {
+        applySkinStyles(s.left, s.right, isDark, s.anchor || null, s.name || null);
+        saveSkinToStorage();
+      }
     } else if (act === "unsave") {
       const slots = loadSlots();
       slots.splice(Number(el.dataset.idx), 1);

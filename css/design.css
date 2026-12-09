@@ -1984,3 +1984,25 @@ body.glass .center-circle.has-cover::after {
 /* Favorites: the sort select had a 140px minimum, which left the search field less room than in radio */
 .favorites-sort select { min-width: 0; }
 .favorites-sort { margin-left: 4px; }
+
+/* Chat: the send button sits inside the input field, at its right edge */
+.chat-input-box { position: relative; }
+.chat-input-box input[type="text"] { padding-right: 42px; }
+.chat-input-box .chat-send-btn {
+  position: absolute;
+  right: calc(var(--space-4) + 4px);
+  top: 50%;
+  transform: translateY(-50%);
+  margin: 0;
+  padding: 0;
+  width: 28px;
+  height: 28px;
+}
+.chat-input-box .chat-send-btn img { height: 28px; width: 28px; }
+.mobile-chat-container .chat-input-box .chat-send-btn { right: 5px; }
+.mobile-chat-container .chat-input-box input[type="text"] { padding-right: 44px; }
+
+/* Chat input: no outline around the field */
+.chat-input-box input[type="text"],
+.mobile-chat-container .chat-input-box input[type="text"],
+body.glass .chat-input-box input[type="text"] { border: none; }
