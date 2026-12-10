@@ -9,8 +9,7 @@
 <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
 </linearGradient>
 </defs>
-<rect x="0" y="0" width="42" height="42" rx="21" fill="url(#sendBg)"/>
-<rect x="4" y="3" width="34" height="18" rx="9" fill="url(#sendGlow)"/>
+<rect x="0" y="0" width="42" height="42" rx="21" fill="#121626"/>
 <g transform="translate(10.5 10.5) scale(0.875)" stroke="#07F2B8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
 <path d="M22 2L11 13"/>
 <path d="M22 2L15 22L11 13L2 9L22 2Z"/>
