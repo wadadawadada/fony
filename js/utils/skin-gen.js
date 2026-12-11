@@ -2187,14 +2187,14 @@ const styles = {
       ? `<g>${reduced ? "" : `<animate attributeName="opacity" values="1;1;0.2;1;1;0.55" dur="${rand(5, 13).toFixed(1)}s" begin="-${rand(0, 10).toFixed(1)}s" repeatCount="indefinite" calcMode="discrete"/>`}${g.join("")}</g>` : "").join("");
 
     if (variant === "calm") {
-      scatter(190, [2, 2, 2, 3, 3, 4], 80);
+      scatter(190, [1.5, 1.5, 1.5, 2, 2, 2.5], 80);
       // brighter pixel stars: a cross of squares, pulsing in three groups
       const crosses = [[], [], []];
       for (let i = 0; i < 9; i++) {
         const x = Math.round(rand(40, W - 40) / 4) * 4;
         const y = Math.round(rand(40, H - 40) / 4) * 4;
         const c = choice(tints);
-        crosses[i % 3].push(`<g fill="${c}"><rect x="${x}" y="${y}" width="4" height="4"/><rect x="${x - 4}" y="${y}" width="4" height="4" opacity="0.6"/><rect x="${x + 4}" y="${y}" width="4" height="4" opacity="0.6"/><rect x="${x}" y="${y - 4}" width="4" height="4" opacity="0.6"/><rect x="${x}" y="${y + 4}" width="4" height="4" opacity="0.6"/></g>`);
+        crosses[i % 3].push(`<g fill="${c}"><rect x="${x}" y="${y}" width="2" height="2"/><rect x="${x - 2}" y="${y}" width="2" height="2" opacity="0.6"/><rect x="${x + 2}" y="${y}" width="2" height="2" opacity="0.6"/><rect x="${x}" y="${y - 2}" width="2" height="2" opacity="0.6"/><rect x="${x}" y="${y + 2}" width="2" height="2" opacity="0.6"/></g>`);
       }
       const crossHtml = crosses.map(g => `<g>${reduced ? "" : `<animate attributeName="opacity" values="1;0.45;1" dur="${rand(4, 8).toFixed(1)}s" begin="-${rand(0, 6).toFixed(1)}s" repeatCount="indefinite" calcMode="discrete"/>`}${g.join("")}</g>`).join("");
       let shooting = "";
@@ -2204,7 +2204,7 @@ const styles = {
           const x0 = rand(W * 0.4, W);
           const y0 = rand(0, H * 0.4);
           let trail = "";
-          for (let k = 0; k < 7; k++) trail += `<rect x="${k * 8}" y="${-k * 4}" width="4" height="4" fill="#fff" opacity="${(1 - k * 0.14).toFixed(2)}"/>`;
+          for (let k = 0; k < 7; k++) trail += `<rect x="${k * 4}" y="${-k * 2}" width="2" height="2" fill="#fff" opacity="${(1 - k * 0.14).toFixed(2)}"/>`;
           shooting += `<g><animateTransform attributeName="transform" type="translate" values="${x0.toFixed(0)} ${y0.toFixed(0)};${(x0 - 460).toFixed(0)} ${(y0 + 230).toFixed(0)};${(x0 - 460).toFixed(0)} ${(y0 + 230).toFixed(0)}" keyTimes="0;0.07;1" dur="${dur.toFixed(1)}s" begin="-${rand(0, dur).toFixed(1)}s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0;0" keyTimes="0;0.01;0.07;1" dur="${dur.toFixed(1)}s" begin="-${rand(0, dur).toFixed(1)}s" repeatCount="indefinite"/>${trail}</g>`;
         }
       }
@@ -2227,9 +2227,9 @@ const styles = {
         }
         const anim = reduced ? "" : `<animateTransform attributeName="transform" type="translate" values="${tr.join(";")}" dur="${dur.toFixed(1)}s" begin="-${rand(0, dur).toFixed(1)}s" repeatCount="indefinite" calcMode="discrete"/>`;
         const start = reduced ? maxR * rand(0.1, 0.9) : 0;
-        flying.push(`<g transform="translate(${(cx + start * Math.cos(a)).toFixed(0)} ${(cy + start * Math.sin(a)).toFixed(0)})"><rect x="0" y="0" width="${choice([2, 2, 3])}" height="${choice([2, 2, 3])}" fill="${choice(tints)}">${anim}</rect></g>`);
+        flying.push(`<g transform="translate(${(cx + start * Math.cos(a)).toFixed(0)} ${(cy + start * Math.sin(a)).toFixed(0)})"><rect x="0" y="0" width="${choice([1.5, 1.5, 2])}" height="${choice([1.5, 1.5, 2])}" fill="${choice(tints)}">${anim}</rect></g>`);
       }
-      scatter(90, [2, 2, 2, 3], 30);
+      scatter(90, [1.5, 1.5, 1.5, 2], 30);
       return `${bg}<g shape-rendering="crispEdges">${still.join("")}${twinkleGroups()}${flying.join("")}</g>`;
     }
 
@@ -2242,7 +2242,7 @@ const styles = {
     for (let i = 0; i < 110; i++) {
       const a = rand(0, Math.PI * 2);
       const t = rand(2.6, 6.5);
-      const h = choice([2, 2, 3, 3, 4]);
+      const h = choice([1, 1, 1.4, 1.4, 2]);
       const style = reduced
         ? `transform:translateX(${(18 + reach * Math.pow(rand(0.05, 0.95), 2)).toFixed(0)}px) scaleX(${rand(2, 14).toFixed(1)});opacity:0.9`
         : `animation-duration:${t.toFixed(2)}s;animation-delay:-${rand(0, t).toFixed(2)}s`;

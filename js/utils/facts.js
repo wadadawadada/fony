@@ -59,7 +59,7 @@ async function discogsInfo(artist, track) {
 // ---- Wikipedia: a page is linked only when it is clearly about this song or this artist ----
 const WIKI = "https://en.wikipedia.org"
 const norm = (s) => String(s || "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\(.*?\)/g, " ").replace(/^the\s+/, "").replace(/[^a-z0-9]+/g, "")
-const MUSICAL = /(music|musician|singer|songwriter|band|rapper|composer|producer|dj|vocalist|duo|group|song|single|album|record)/i
+const MUSICAL = /\b(music|musician|singer|songwriter|band|rapper|composer|producer|dj|vocalist|duo|group|song|single|album|record)/i
 
 async function wikiSearch(query) {
   try {
@@ -98,11 +98,20 @@ async function wikiFind(artist, track) {
     }
   }
   const findArtist = async () => {
-    for (const title of await wikiSearch(`${artist} musician band singer`)) {
-      const n = norm(title)
-      if (!(n === a || n.startsWith(a) || a.startsWith(n))) continue
-      const sum = await wikiSummary(title)
-      if (sum && MUSICAL.test(sum.description + " " + sum.extract.slice(0, 250))) { out.artist = sum; return }
+    // "A feat. B", "A & B", "A, B": when the whole credit has no page, the first name usually does
+    const first = artist.split(/\s+(?:feat\.?|ft\.?|featuring|vs\.?|x|&|and|with)\s+|\s*[,;\/]\s*/i)[0].trim()
+    for (const name of [...new Set([artist, first])]) {
+      const want = norm(name)
+      if (!want) continue
+      // the bare name finds most pages; the words after it help when the name is also an ordinary word
+      for (const query of [name, `${name} musician band singer`]) {
+        for (const title of await wikiSearch(query)) {
+          const n = norm(title)
+          if (!(n === want || n.startsWith(want) || want.startsWith(n))) continue
+          const sum = await wikiSummary(title)
+          if (sum && MUSICAL.test(sum.description + " " + sum.extract.slice(0, 250))) { out.artist = sum; return }
+        }
+      }
     }
   }
   await Promise.all([findSong(), findArtist()])
@@ -302,8 +311,9 @@ function articleHtml(card, art) {
     </div>`
 }
 
-// No story to tell: say so plainly and give what is really known, plus ways to dig further. No AI writing here.
-function infoHtml(card, genre) {
+// No story to tell: say so plainly, tell about the artist and give what is really known about the track,
+// plus ways to dig further. No AI writing here.
+function infoHtml(card, genre, artist) {
   const info = card.info
   const q = encodeURIComponent(`${card.artist} ${card.track}`)
   const rows = []
@@ -317,17 +327,43 @@ function infoHtml(card, genre) {
   }
   return `${topHtml(card, null)}
     <div class="facts-in">
-      <div class="facts-lead">Not much has been written about this track yet${rows.length ? ", so here is what is known" : ""}.</div>
+      <div class="facts-lead">Not much has been written about this track yet${artist ? ", but here is something about the artist" : rows.length ? ", so here is what is known" : ""}.</div>
+      ${artist ? `<div class="facts-genre"><b>About ${esc(artist.title)}${artist.ai ? " · from AI" : ""}</b>${esc(artist.text)}</div>` : ""}
       ${rows.length ? `<dl class="facts-rows">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>` : ""}
       ${genre ? `<div class="facts-genre"><b>About ${esc(genre.title)}</b>${esc(genre.text)}</div>` : ""}
       <div class="facts-foot">
         <a class="facts-link" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener noreferrer">▶ listen</a>
         <a class="facts-link" href="#" data-chat-command="/similar">♫ similar tracks</a>
         ${info && info.link ? `<a class="facts-link" href="${esc(info.link)}" target="_blank" rel="noopener noreferrer">Discogs ↗</a>` : `<a class="facts-link" href="https://www.discogs.com/search/?q=${q}&type=all" target="_blank" rel="noopener noreferrer">Discogs search ↗</a>`}
-        <a class="facts-link" href="https://en.wikipedia.org/w/index.php?search=${q}" target="_blank" rel="noopener noreferrer">Wikipedia search ↗</a>
+        ${artist && artist.url ? `<a class="facts-link" href="${esc(artist.url)}" target="_blank" rel="noopener noreferrer">Wikipedia · artist ↗</a>` : `<a class="facts-link" href="https://en.wikipedia.org/w/index.php?search=${q}" target="_blank" rel="noopener noreferrer">Wikipedia search ↗</a>`}
         ${genre && genre.url ? `<a class="facts-link" href="${esc(genre.url)}" target="_blank" rel="noopener noreferrer">Fonypedia ↗</a>` : ""}
       </div>
     </div>`
+}
+
+const firstSentences = (text, n) => (text.match(/.+?[.!?]+(?=\s+\S|\s*$)/g) || [text]).slice(0, n).join("").trim()
+
+// Who the artist is: the start of their Wikipedia page, or, when there is none, a few sentences from the AI,
+// which is told to stay silent rather than guess.
+async function artistBlurb(card) {
+  const page = card.wiki && card.wiki.artist
+  const full = page && (page.full || page.extract)
+  if (full) return { title: page.title, text: await inUserLanguage(firstSentences(full, 5)), url: page.url }
+  const system =
+    "Say who this music artist is, in 2 to 4 short plain sentences: where they are from, what they play, who is in it or behind it, their main releases. " +
+    "Use the release details only to work out which artist of this name is meant: they are already on screen, so do not repeat them. " +
+    "Never mention yourself or what you do not know. " +
+    "Give what you know, even if it is only one or two facts; when you are unsure of a detail, leave that detail out instead of giving up. " +
+    "No praise, no filler, no invented facts, nothing guessed from the name or the track title. " +
+    "Reply with the single word NOTHING only if you have never heard of this artist. " +
+    "Plain text only."
+  const info = card.info
+  const release = info ? [info.album && `release: ${info.album}`, info.year && `year: ${info.year}`, info.label && `label: ${info.label}`, info.country && `country of the release: ${info.country}`, info.styles.length && `styles: ${info.styles.join(", ")}`].filter(Boolean).join("; ") : ""
+  try {
+    const text = (await ask(system, `Artist: ${card.artist}\nTrack: ${card.track}${release ? `\nRelease details: ${release}` : ""}`)).trim()
+    if (/^NOTHING\b/i.test(text)) return null
+    return { title: card.artist, text, url: "", ai: true }
+  } catch (_) { return null }
 }
 
 async function genreBlurb(card) {
@@ -363,7 +399,8 @@ async function run(root, card) {
     const art = hasStory(card) ? await writeArticle(card) : null
     if (!art) {
       if (card.last) { draw(root, articleHtml(card, card.last)); return }   // "another angle" ran dry: keep the last article
-      draw(root, infoHtml(card, await genreBlurb(card)))
+      const [genre, artist] = await Promise.all([genreBlurb(card), artistBlurb(card)])
+      draw(root, infoHtml(card, genre, artist))
       return
     }
     card.headlines.push(art.headline)
