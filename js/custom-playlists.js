@@ -1,5 +1,34 @@
 const KEY = 'customPlaylists';
 
+// Playlists added from GitHub (or any other server) are kept in the browser after the first load.
+// A copy older than a day is still used at once and refreshed in the background.
+const PLAYLIST_CACHE = 'fony-playlists';
+const MAX_AGE = 24 * 60 * 60 * 1000;
+
+export async function fetchPlaylistText(url) {
+  // the built-in genre files are part of the app: the normal browser cache is enough for them
+  if (!/^https?:/i.test(url) || !window.caches) return (await fetch(url)).text();
+
+  let cache = null, saved = null;
+  try {
+    cache = await caches.open(PLAYLIST_CACHE);
+    saved = await cache.match(url);
+  } catch {}
+
+  const download = async () => {
+    const response = await fetch(url);
+    const text = await response.text();
+    if (response.ok && cache) {
+      await cache.put(url, new Response(text, { headers: { 'x-saved-at': String(Date.now()) } })).catch(() => {});
+    }
+    return text;
+  };
+
+  if (!saved) return download();
+  if (Date.now() - Number(saved.headers.get('x-saved-at')) > MAX_AGE) download().catch(() => {});
+  return saved.text();
+}
+
 export function loadCustomPlaylists() {
   try {
     return JSON.parse(localStorage.getItem(KEY) || '[]');

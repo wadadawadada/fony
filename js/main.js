@@ -1745,6 +1745,8 @@ function onStationSelect(i) {
     x.style.setProperty("--buffer-percent", "0%")
   })
   const li = Array.from(lis).find(x => parseInt(x.dataset.index) === i)
+  // highlighted at once: waiting for the stream left the row unstyled when it stalled or failed
+  if (li) li.classList.add("active")
   currentTrackIndex = i
   currentParsingUrl = st.originalUrl || st.url;
   const selectedGenre = getSelectedGenre();
@@ -3189,6 +3191,23 @@ window.onStationSelect = function(i) {
     return "World";
   }
 
+  // The favorite stations are kept in the browser, so the list shows at once. Without this it waits for
+  // every playlist file, including custom ones on other people's servers.
+  const SNAPSHOT_KEY = "favStationsCache";
+  function fromSnapshot(favs){
+    try {
+      const saved = new Map(JSON.parse(localStorage.getItem(SNAPSHOT_KEY) || "[]").map(s=>[s.url,s]));
+      if (!favs.every(f => saved.has(f.url))) return null;   // something new: the playlists are needed
+      return favs.map((fav, idx) => {
+        const st = { ...saved.get(fav.url) };
+        const genre = (fav.genre || "").trim();
+        if (genre && !genre.startsWith("genres/")) st.favGenre = genre;
+        st.favAddedAt = typeof fav.addedAt === "number" ? fav.addedAt : idx;
+        return st;
+      });
+    } catch (_) { return null; }
+  }
+
   // concurrent callers share one run (a second run used to see a half-filled catalog)
   let warming = null;
   function warm(force=false){
@@ -3198,6 +3217,14 @@ window.onStationSelect = function(i) {
   async function warmImpl(force=false){
     const favs = normalizeFavoritesStorage();
     if(!Array.isArray(favs)||!favs.length){ cache.list=[]; cache.ready=true; window.preloadedFavorites=[]; return []; }
+
+    const instant = force ? null : fromSnapshot(favs);
+    if (instant) {
+      cache.list = dedupe(instant);
+      cache.ready = true;
+      window.preloadedFavorites = cache.list;
+      return cache.list;
+    }
 
     // Load all playlists to find stations
     if(force || Object.keys(cache.byGenre).length === 0) {
@@ -3249,6 +3276,7 @@ window.onStationSelect = function(i) {
 
     cache.list = dedupe(out);
     cache.ready = true;
+    try { localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(cache.list)); } catch (_) {}
     window.preloadedFavorites = cache.list;
     return cache.list;
   }

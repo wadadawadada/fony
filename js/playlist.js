@@ -1,7 +1,7 @@
 import { secureUrl } from './parsing.js';
 import { buildTuneLink } from './nostr/format.js';
 import { buildStationLink } from './share-link.js';
-import { loadCustomPlaylists } from './custom-playlists.js';
+import { loadCustomPlaylists, fetchPlaylistText } from './custom-playlists.js';
 import { makeReorderable } from './utils/reorder.js';
 import { getFavLogo, ensureFavLogo, applyAvatarLogo, pruneFavLogos, removeFavLogo, stationLogosEnabled } from './utils/favLogos.js';
 
@@ -628,8 +628,7 @@ function removeFavorite(station) {
   saveFavorites(favs);
 }
 export function loadPlaylist(url, genreName = null, options = {}) {
-  return fetch(url)
-    .then(response => response.text())
+  return fetchPlaylistText(url)
     .then(text => {
       const skipAssetValidation = options && options.skipAssetValidation === true;
       const lines = text.split("\n").map(line => line.trim()).filter(line => line !== "");
