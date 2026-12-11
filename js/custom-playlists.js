@@ -46,8 +46,15 @@ export function saveCustomPlaylist(name, url) {
 }
 
 export function deleteCustomPlaylist(id) {
-  const list = loadCustomPlaylists().filter(p => p.id !== id);
+  const all = loadCustomPlaylists();
+  const list = all.filter(p => p.id !== id);
   localStorage.setItem(KEY, JSON.stringify(list));
+  // The downloaded copy goes too, unless another added playlist uses the same address. It is found by
+  // address, not by name, so a built-in genre with the same name is never touched.
+  const gone = all.find(p => p.id === id);
+  if (gone && window.caches && !list.some(p => p.file === gone.file)) {
+    caches.open(PLAYLIST_CACHE).then(c => c.delete(gone.file)).catch(() => {});
+  }
 }
 
 export function normalizePlaylistUrl(url) {
