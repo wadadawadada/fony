@@ -656,6 +656,9 @@ body:not(.dark) .add-playlist-field input:focus {
 }
 
 #playlistLoader:not(.hidden) {
+  min-width: 4.5em;
+  text-align: center;
+  font-size: 28px;
   background: var(--row-active);
   border: 1px solid var(--glass-border);
   box-shadow: var(--shadow-2);
@@ -2006,3 +2009,14 @@ body.glass .center-circle.has-cover::after {
 .chat-input-box input[type="text"],
 .mobile-chat-container .chat-input-box input[type="text"],
 body.glass .chat-input-box input[type="text"] { border: none; }
+
+/* Playlist loader: just the colons, no plate behind them */
+/* "html body.glass" outranks the plate rules in glass.css, which loads later */
+#playlistLoader:not(.hidden),
+html body.glass #playlistLoader:not(.hidden) {
+  background: none;
+  border: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}

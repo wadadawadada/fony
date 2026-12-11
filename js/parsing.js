@@ -57,12 +57,18 @@ export async function fetchIcyMetadata(url) {
   }
 }
 
+// streams already reported as failing: the poll repeats all the time, one warning each is enough
+const warnedStreams = new Set();
+
 export async function getNowPlaying(streamUrl) {
   try {
     const apiUrl = `${FONY_BACKEND_URL}/?url=${encodeURIComponent(streamUrl)}&t=${Date.now()}`;
     const response = await fetch(apiUrl);
     if (!response.ok) {
-      console.warn("Metadata not received, status: " + response.status);
+      if (!warnedStreams.has(streamUrl)) {
+        warnedStreams.add(streamUrl);
+        console.warn("Metadata not received, status: " + response.status + " for " + streamUrl);
+      }
       return null;
     }
     const metadata = await response.json();

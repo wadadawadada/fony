@@ -1493,21 +1493,48 @@ function loadAndRenderPlaylist(url, genreName = null, cb, scTop = false, onError
     genreName = null;
   }
 
-  playlistLoader.classList.remove("hidden")
+  const run = ++playlistLoadRun
+  startPlaylistLoader()
   loadPlaylist(url, genreName)
     .then(s => {
+      if (run !== playlistLoadRun) return        // another playlist was picked while this one loaded
+      stopPlaylistLoader()
       allStations = s
       applyModeSearch("radio")
       if (scTop) setTimeout(() => playlistContainer.scrollTo({ top: 0, behavior: "smooth" }), 50)
-    })
-    .then(() => {
-      playlistLoader.classList.add("hidden")
       if (typeof cb === "function") cb()
     })
     .catch(() => {
-      playlistLoader.classList.add("hidden")
+      if (run !== playlistLoadRun) return
+      stopPlaylistLoader()
       if (typeof onError === "function") onError()
     })
+}
+
+// The colons over the list while a playlist is on its way: the same preloader as in the timer.
+// They wait a moment, so a quick load does not flash.
+let playlistLoadRun = 0
+let playlistLoaderTimer = null
+
+function startPlaylistLoader() {
+  clearTimeout(playlistLoaderTimer)
+  playlistLoaderTimer = setTimeout(() => {
+    const dots = document.createElement("span")
+    dots.className = "play-timer buffering"
+    dots.textContent = ":::::::::::"
+    playlistLoader.replaceChildren(dots)
+    // middle of what is on screen: the loader scrolls with the list
+    const area = playlistLoader.parentElement
+    playlistLoader.style.top = area.scrollTop + area.clientHeight * 0.4 + "px"
+    playlistLoader.classList.remove("hidden")
+  }, 200)
+}
+
+function stopPlaylistLoader() {
+  clearTimeout(playlistLoaderTimer)
+  playlistLoader.textContent = ""
+  playlistLoader.style.top = ""
+  playlistLoader.classList.add("hidden")
 }
 
 function markStationAsHidden(i) {
@@ -2667,9 +2694,11 @@ initVolumeControl(audioPlayer, document.querySelector(".volume-slider"), documen
 
 // The "now playing" poll. It used to ride on a requestAnimationFrame loop (60 wake-ups a second to check a clock); now it
 // is a plain timer: every 7 s while the page is visible. A station that keeps answering with no track name is asked
-// less and less often (7, 14, then every 28 s), and the pace resets on a new station or as soon as a real answer comes.
+// less and less often (7, 14, then every 28 s, and every 2 min after ten empty answers in a row), and the pace resets
+// on a new station or as soon as a real answer comes.
 let lastMetaPoll = 0
 function metadataDelay() {
+  if (metaMisses >= 10) return 120000
   return metadataUpdateInterval * Math.pow(2, Math.min(metaMisses, 2))
 }
 function metadataTick() {

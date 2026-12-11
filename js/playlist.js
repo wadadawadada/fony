@@ -630,7 +630,6 @@ function removeFavorite(station) {
 export function loadPlaylist(url, genreName = null, options = {}) {
   return fetchPlaylistText(url)
     .then(text => {
-      const skipAssetValidation = options && options.skipAssetValidation === true;
       const lines = text.split("\n").map(line => line.trim()).filter(line => line !== "");
       let loadedStations = [];
       if (lines[0] === "#EXTM3U") {
@@ -674,24 +673,8 @@ export function loadPlaylist(url, genreName = null, options = {}) {
       if (USE_ONLY_HTTPS && !skipHttpsFilter) {
         loadedStations = loadedStations.filter(station => station.originalUrl.startsWith('https://'));
       }
-      if (skipAssetValidation) {
-        return loadedStations;
-      }
-
-      return Promise.all(
-        loadedStations.map(st => {
-          return new Promise(resolve => {
-            if (!st.cover) {
-              resolve();
-            } else {
-              const img = new Image();
-              img.src = st.cover;
-              img.onload = () => resolve();
-              img.onerror = () => resolve();
-            }
-          });
-        })
-      ).then(() => loadedStations);
+      // logos are not waited for: one slow image server used to hold back the whole list
+      return loadedStations;
     });
 }
 
