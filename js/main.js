@@ -1651,8 +1651,15 @@ function checkRealBuffering(audio, li, cb) {
   let readySince = 0
   let last = start
   const reset = () => {
+    // back to zero at once: with the CSS transition on, the full bar was seen sliding back to the left
+    const bar = li.querySelector(".progress")
+    if (bar) bar.style.transition = "none"
     li.style.setProperty("--buffer-percent", "0%")
     li.classList.remove("buffer-complete")
+    if (bar) {
+      void bar.offsetWidth   // apply the jump before the transition comes back
+      bar.style.transition = ""
+    }
   }
   const frame = now => {
     if (run !== bufferingRun) { reset(); return }        // another station was picked
@@ -1679,11 +1686,16 @@ function checkRealBuffering(audio, li, cb) {
       p.style.removeProperty("--tp")
       p.textContent = formatTime(0)
     }
-    li.classList.add("buffer-complete")
+    // the bar is drawn with a 0.3 s transition, so it is still short of the edge here:
+    // let it get there and stay full for a moment before it fades
     setTimeout(() => {
-      reset()
-      cb()
-    }, 300)
+      if (run !== bufferingRun) { reset(); return }
+      li.classList.add("buffer-complete")
+      setTimeout(() => {
+        reset()
+        cb()
+      }, 350)   // a little longer than the 0.3 s fade, so the bar is gone before it resets
+    }, 600)
   }
   requestAnimationFrame(frame)
 }
