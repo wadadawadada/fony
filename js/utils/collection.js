@@ -72,6 +72,35 @@ export function clearCollection() {
   localStorage.removeItem("fonyCollection");
 }
 
+// "clear collection" asks first, right in the chat: the answer replaces the question
+function askClearCollection(add) {
+  const n = getCollection().length;
+  if (!n) {
+    add("bot", "Collection is empty.<br><br>");
+    return;
+  }
+  add("bot", `<div class="collect-confirm">
+    Clear your collection (${n} ${n === 1 ? "track" : "tracks"})? This can't be undone.
+    <div style="display:flex; gap:16px; margin-top:10px;">
+      <a href="#" class="collect-link collect-confirm-yes">🗑️ <span>yes, clear</span></a>
+      <a href="#" class="collect-link collect-confirm-no">↩️ <span>cancel</span></a>
+    </div>
+  </div>`);
+}
+
+document.addEventListener("click", e => {
+  const btn = e.target.closest && e.target.closest(".collect-confirm-yes, .collect-confirm-no");
+  if (!btn) return;
+  e.preventDefault();
+  const box = btn.closest(".collect-confirm");
+  if (btn.classList.contains("collect-confirm-yes")) {
+    clearCollection();
+    box.textContent = "Collection cleared.";
+  } else {
+    box.textContent = "Cancelled, your collection is kept.";
+  }
+});
+
 export function createMainCollectMenuHtml() {
   return `
  <div style="margin-top:10px; font-weight:600; color:#FFFFFF;">
@@ -126,11 +155,10 @@ export function setupCollectionMenuHandlers(addMessage, getCollectionRecommendat
     });
 
     msgDiv.querySelectorAll(".collect-clear").forEach(a => {
-      a.addEventListener("click", e => {
+      a.onclick = e => {
         e.preventDefault();
-        clearCollection();
-        addMessage("bot", "Collection cleared.");
-      });
+        askClearCollection(addMessage);
+      };
     });
 
     msgDiv.querySelectorAll(".collect-recommend").forEach(a => {
@@ -235,11 +263,10 @@ export function setupMobileCollectionHandlers(addMobileMessage, getCollectionRec
     });
 
     container.querySelectorAll(".collect-clear").forEach(a => {
-      a.addEventListener("click", e => {
+      a.onclick = e => {
         e.preventDefault();
-        clearCollection();
-        addMobileMessage("bot", "Collection cleared.");
-      });
+        askClearCollection(addMobileMessage);
+      };
     });
 
     container.querySelectorAll(".collect-recommend").forEach(a => {
