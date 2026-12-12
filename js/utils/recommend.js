@@ -37,7 +37,6 @@ async function ask(system, user, maxTokens) {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      model: "gpt-5-mini",
       messages: withLanguage([{ role: "system", content: system }, { role: "user", content: user }]),
       max_tokens: maxTokens,
       reasoning_effort: "minimal"

@@ -509,7 +509,6 @@ async function requestChatCompletion(messages, options = {}) {
       "Content-Type": "application/json"
     },
     body: JSON.stringify({
-      model: "gpt-5-mini",
       messages: withLanguage(messages),
       temperature: options.temperature ?? 0.7,
       max_tokens: options.maxTokens ?? 512,
