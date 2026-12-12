@@ -2002,13 +2002,16 @@ body.glass .center-circle.has-cover::after {
   height: 28px;
 }
 .chat-input-box .chat-send-btn img { height: 28px; width: 28px; }
-.mobile-chat-container .chat-input-box .chat-send-btn { right: 5px; }
+.mobile-chat-container .chat-input-box .chat-send-btn { right: 20px; }   /* the box has 16px side padding: 4px in from the field edge */
 .mobile-chat-container .chat-input-box input[type="text"] { padding-right: 44px; }
 
 /* Chat input: no outline around the field */
 .chat-input-box input[type="text"],
 .mobile-chat-container .chat-input-box input[type="text"],
 body.glass .chat-input-box input[type="text"] { border: none; }
+/* without the outline the phone's field needs a fill of its own (chat.css leaves it transparent) */
+.mobile-chat-container .chat-input-box input[type="text"] { background-color: rgba(255, 255, 255, 0.09); }
+.mobile-chat-container .chat-input-box input[type="text"]:focus { background-color: rgba(255, 255, 255, 0.13); }
 
 /* Playlist loader: just the colons, no plate behind them */
 /* "html body.glass" outranks the plate rules in glass.css, which loads later */
@@ -2020,3 +2023,13 @@ html body.glass #playlistLoader:not(.hidden) {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
+
+/* Mobile console: the close button is a plain filled circle (no outline) that stands out from the panel */
+#mobileChatCloseBtn {
+  border: none;
+  background: rgba(255, 255, 255, 0.12);
+}
+#mobileChatCloseBtn:active { background: rgba(255, 255, 255, 0.2); }
+/* the same 12px from the panel's top edge, the screen edge and the message box */
+#mobileChatHeader { padding: 6px 16px 12px; }
+#mobileChatCloseBtn { margin-right: -12px; }
