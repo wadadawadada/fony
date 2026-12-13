@@ -232,7 +232,9 @@ const SK_ICONS = {
   Abstract: '<svg class="sk-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><circle cx="15" cy="9" r="5.5"/><circle cx="12" cy="15" r="5.5"/></svg>',
   Space: '<svg class="sk-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5"/><ellipse cx="12" cy="12" rx="10" ry="3.4" transform="rotate(-20 12 12)"/></svg>',
   Ethnic: '<svg class="sk-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 21.5 12 12 21.5 2.5 12Z"/><path d="M12 7.5 16.5 12 12 16.5 7.5 12Z"/><circle cx="12" cy="12" r="1" class="sk-dot"/></svg>',
-  Pixel: '<svg class="sk-ico sk-ico-fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 3h6v3h-6zM13.5 3h6v3h-6zM1.5 6h21v3h-21zM1.5 9h21v3h-21zM4.5 12h15v3h-15zM7.5 15h9v3h-9zM10.5 18h3v3h-3z"/></svg>'
+  Pixel: '<svg class="sk-ico sk-ico-fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 3h6v3h-6zM13.5 3h6v3h-6zM1.5 6h21v3h-21zM1.5 9h21v3h-21zM4.5 12h15v3h-15zM7.5 15h9v3h-9zM10.5 18h3v3h-3z"/></svg>',
+  // camouflage: a round patch with big blotches that run into its edge
+  Camo: '<svg class="sk-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path class="sk-dot" d="M3.400 8.500c2.200-1.800 5.600-1.600 7.200.6 1.400 2 .2 3.800-1.600 4.800-1.400.8-1.200 2.600-2.600 3.200-1.400.5-2.600-.2-3.200-1.600C2.500 13.600 2.300 10.800 3.400 8.500zM13.800 3.700c2.800.2 5.200 1.600 6.600 4.200-2 1.400-4.600 1.600-6.200.2-1.400-1.200-1.600-2.800-.4-4.400zM12.400 16.200c1.800-2 5.200-2.800 8-1.400-.8 2.800-3 4.600-5.600 5.200-2.400-.2-3.600-1.800-2.400-3.800z"/></svg>'
 };
 
 const SK_ACTION_ICONS = {

@@ -2505,6 +2505,475 @@ const nebulae = {
   }
 };
 
+// ---- Camouflage: several families, each in a few real-world colourways -------------
+// Layers are built as one <path> per colour (many sub-shapes) to keep the picture small.
+
+// First swatch is the ground, followed by the print colours.
+// First swatch is the ground, followed by the print colours.
+// First swatch is the ground, followed by the print colours.
+// First swatch is the ground, followed by the print colours.
+const CAMO_SETS = {
+  Woodland: [
+    ["#b6a175", "#505a32", "#61432f", "#1e1e19"],
+    ["#d0cfc5", "#878982", "#515456", "#202126"],
+    ["#b59764", "#71703d", "#754732", "#29251b"]
+  ],
+  Digital: [
+    ["#53603c", "#745337", "#b4a47b", "#24261e"],
+    ["#cdb68e", "#a68b66", "#e7d6b7", "#816449"],
+    ["#84898b", "#525759", "#c5c6be", "#282a2d"],
+    ["#405776", "#253449", "#8798a9", "#131b27"],
+    ["#e6eaed", "#b8c2c8", "#fafaf7", "#77828a"]
+  ],
+  Tiger: [
+    ["#536039", "#987746", "#cfbc85", "#191b14"],
+    ["#ba9b62", "#916438", "#dfc88e", "#352a20"],
+    ["#838881", "#565d59", "#c9cabe", "#1c2021"]
+  ],
+  Flecktarn: [
+    ["#788050", "#414e30", "#874732", "#24241e", "#a19a71"],
+    ["#cbb690", "#838154", "#975e40", "#574a34", "#e2cfad"],
+    ["#42503a", "#293b2f", "#654534", "#161c19", "#85815b"]
+  ],
+  Desert: [
+    ["#d9c59e", "#aaa17b", "#815638"],
+    ["#e3ceac", "#c29e75", "#955d42"],
+    ["#c9bb9a", "#99936d", "#6f553d"]
+  ],
+  Splinter: [
+    ["#a49d80", "#71513c", "#485739", "#333e2a"],
+    ["#abb1ac", "#596469", "#303c48", "#252e34"],
+    ["#cfb789", "#966641", "#767148", "#594732"]
+  ],
+  Dazzle: [
+    ["#f3f2ea", "#15191d", "#476683", "#a1b5c3"],
+    ["#eee8d7", "#212122", "#a63627", "#c79846"],
+    ["#e6ece8", "#132433", "#39757b", "#94b6ae"]
+  ],
+  Multicam: [
+    ["#baaa85", "#91865f", "#7a603d", "#6d7546", "#525934", "#47352a", "#e2d7b8"],
+    ["#859260", "#58663d", "#7c6947", "#475d36", "#34442b", "#322d22", "#bcb289"],
+    ["#d5bb94", "#bc986e", "#b0875c", "#c6ad84", "#988762", "#795537", "#eeddbc"]
+  ],
+  Brushstroke: [
+    ["#c4a66a", "#586034", "#844329"],
+    ["#a99865", "#364b2c", "#573523"],
+    ["#dcc48f", "#a58b56", "#915636"]
+  ],
+  Lizard: [
+    ["#9a9564", "#495934", "#72442c"],
+    ["#747d54", "#36462c", "#42372a"],
+    ["#ceba90", "#9d9160", "#845335"]
+  ],
+  Erbsenmuster: [
+    ["#a08061", "#615540", "#343b2e", "#b6ac79", "#818648"],
+    ["#967659", "#76432b", "#45352a", "#d0ab71", "#b16b36"],
+    ["#808553", "#515936", "#242c23", "#bdb581", "#9aa35d"]
+  ],
+  Leibermuster: [
+    ["#b4a17d", "#848655", "#556141", "#98503b", "#282821", "#d7c7a6"],
+    ["#ada583", "#7c885b", "#3c5036", "#ad392e", "#20251e", "#ded8bc"],
+    ["#999988", "#727858", "#48523f", "#715240", "#282a28", "#c9cab6"]
+  ],
+  "Telo Mimetico": [
+    ["#6e7347", "#804830", "#c1a05e"],
+    ["#535f3c", "#633c2c", "#ae9264"],
+    ["#777760", "#855f47", "#c4af86"]
+  ],
+  "Chocolate Chip": [
+    ["#d8bf98", "#c59d79", "#a57852", "#714c34", "#312b26", "#faf0d5"],
+    ["#c9ae82", "#af9067", "#8d6743", "#5a412d", "#29241d", "#efe1bd"],
+    ["#e1c8a9", "#ceab8e", "#ae7658", "#804e3a", "#362a24", "#fff3db"]
+  ],
+  "Duck Hunter": [
+    ["#b9ad79", "#85824a", "#536039", "#775434", "#3c3828"],
+    ["#cdb485", "#ac9160", "#927141", "#714833", "#493326"],
+    ["#9a9d68", "#7e834c", "#465737", "#60432e", "#2c3426"]
+  ]
+};
+
+function shadeHex(hex, f) {
+  const c = [1, 3, 5].map(i => Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * f))));
+  return "#" + c.map(v => v.toString(16).padStart(2, "0")).join("");
+}
+
+// Now and then the camouflage comes in the colours of FONY: mint, deep teal, navy and purple instead of khaki.
+// Each pool goes from the mid tones to the darkest colour, which comes last (the style paints it as the black).
+const FONY_CAMO = [
+  { bg: "#243055", pool: ["#00F2B8", "#1a8f86", "#3d5190", "#7ee8d0", "#2c3a6b", "#0f6f68", "#0c1226"] },
+  { bg: "#0fd9aa", pool: ["#0a7f6e", "#a8ffe6", "#1b2547", "#35b894", "#5fe9c6", "#0e5d57", "#0b1020"] },
+  { bg: "#3a2a66", pool: ["#6f4bb0", "#00F2B8", "#2d2154", "#9a7be0", "#1a8f86", "#4f3a8a", "#100b24"] }
+];
+const FONY_CAMO_CHANCE = 0.2;
+
+function fonyCamoSet(count) {
+  const { bg, pool } = choice(FONY_CAMO);
+  const mids = pool.slice(0, -1);
+  const picked = Array.from({ length: count - 1 }, (_, i) => mids[i % mids.length]);
+  return [bg, ...picked, pool[pool.length - 1]];
+}
+
+function makeCamoPalette(isDark, name) {
+  const sets = CAMO_SETS[name];
+  const set = Math.random() < FONY_CAMO_CHANCE ? fonyCamoSet(sets[0].length - 1) : choice(sets);
+  const [bg, ...picked] = set;
+  return hexPalette(isDark, picked, bg, shadeHex(bg, 0.8), "#111111");
+}
+
+const pt = ([x, y]) => `${Math.round(x)},${Math.round(y)}`;
+const camoPolygon = points => `M${points.map(pt).join("L")}Z`;
+
+function camoPrint(p, layers) {
+  return `<rect width="${W}" height="${H}" fill="${p.bgColor()}"/>` +
+    layers.map((d, i) => `<path fill="${p.color(i)}" d="${d}"/>`).join("");
+}
+
+// Trace the level curves of intersecting waves. Shared edges join into closed outlines.
+function camoField(rx, ry, cut, step, detail = 0.32, serrated = false) {
+  const waves = Array.from({ length: 10 }, (_, i) => {
+    const a = i * Math.PI / 10 + rand(-0.15, 0.15);
+    const f = rand(0.7, 1.4) * (i % 2 ? 3.6 : 1);
+    return [f * Math.cos(a) / rx, f * Math.sin(a) / ry, rand(0, 6.28), i % 2 ? detail : 1];
+  });
+  const cols = Math.ceil(W / step) + 5, rows = Math.ceil(H / step) + 5;
+  const values = new Float32Array(cols * rows).fill(-4);
+  for (let j = 1; j < rows - 1; j++) {
+    for (let i = 1; i < cols - 1; i++) {
+      let v = -cut;
+      for (const [fx, fy, phase, weight] of waves) {
+        v += weight * Math.sin((i * fx + j * fy) * step + phase);
+      }
+      values[j * cols + i] = v;
+    }
+  }
+
+  // Horizontal edges have even IDs, vertical edges odd IDs.
+  const next = new Map(), points = [];
+  for (let j = 0; j < rows - 1; j++) {
+    for (let i = 0; i < cols - 1; i++) {
+      const k = j * cols + i;
+      const corners = [k, k + 1, k + cols + 1, k + cols];
+      const edges = [2 * k, 2 * k + 3, 2 * (k + cols), 2 * k + 1];
+      let start, end;
+      for (let n = 0; n < 4; n++) {
+        const a = values[corners[n]], b = values[corners[(n + 1) % 4]];
+        if ((a > 0) === (b > 0)) continue;
+        const id = edges[n], t = a / (a - b);
+        points[id] = [(i - 2 + [t, 1, 1 - t, 0][n]) * step, (j - 2 + [0, t, 1, 1 - t][n]) * step];
+        if (a > 0) start = id;
+        else end = id;
+        if (start !== undefined && end !== undefined) {
+          next.set(start, end);
+          start = end = undefined;
+        }
+      }
+    }
+  }
+  let d = "";
+  for (const first of next.keys()) {
+    let edge = first;
+    const ring = [];
+    do {
+      ring.push(points[edge]);
+      const dest = next.get(edge);
+      next.delete(edge);
+      edge = dest;
+    } while (edge !== first);
+    if (serrated) {
+      d += camoPolygon(ring.map(([x, y]) => [x, y + rand(-24, 24)]));
+      continue;
+    }
+    const mid = i => ring[i].map((v, k) => (v + ring[(i + 1) % ring.length][k]) / 2);
+    d += "M" + pt(mid(ring.length - 1));
+    ring.forEach((v, i) => { d += "Q" + pt(v) + " " + pt(mid(i)); });
+    d += "Z";
+  }
+  return d;
+}
+
+// Small clustered overprints.
+function camoSpots(groups, count, spread, radius, sides = 6, round = false) {
+  let d = "";
+  for (let i = 0; i < groups; i++) {
+    const x = rand(-30, W + 30), y = rand(-30, H + 30);
+    for (let j = 0; j < count; j++) {
+      const cx = x + rand(-spread, spread), cy = y + rand(-spread, spread);
+      const r = rand(0.45, 1.2) * radius, phase = rand(0, 6.28);
+      const points = Array.from({ length: sides }, (_, n) => {
+        const a = phase + n * 2 * Math.PI / sides;
+        return [cx + Math.cos(a) * r * rand(0.75, 1.3), cy + Math.sin(a) * r * rand(0.65, 1.15)];
+      });
+      if (!round) d += camoPolygon(points);
+      else {
+        const mid = n => points[n].map((v, k) => (v + points[(n + 1) % sides][k]) / 2);
+        d += "M" + pt(mid(sides - 1));
+        points.forEach((v, n) => { d += "Q" + pt(v) + " " + pt(mid(n)); });
+        d += "Z";
+      }
+    }
+  }
+  return d;
+}
+
+function camoBands(cols, rows, shares) {
+  const waves = Array.from({ length: 7 }, () => ({
+    fx: rand(0.05, 0.34) * (Math.random() < 0.5 ? -1 : 1),
+    fy: rand(0.05, 0.34) * (Math.random() < 0.5 ? -1 : 1),
+    ph: rand(0, Math.PI * 2),
+    a: rand(0.5, 1)
+  }));
+  const w1 = rand(0, 6), w2 = rand(0, 6);
+  const v = new Float32Array(cols * rows);
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i < cols; i++) {
+      const x = i + 4 * Math.sin(j * 0.17 + w1);
+      const y = j + 4 * Math.sin(i * 0.13 + w2);
+      let s = 0;
+      for (const k of waves) s += k.a * Math.sin(k.fx * x + k.fy * y + k.ph);
+      v[j * cols + i] = s;
+    }
+  }
+  const sorted = Float32Array.from(v).sort();
+  const cuts = [];
+  let acc = 0;
+  shares.slice(0, -1).forEach(sh => { acc += sh; cuts.push(sorted[Math.min(sorted.length - 1, Math.floor(acc * sorted.length))]); });
+  return Uint8Array.from(v, x => { let b = 0; while (b < cuts.length && x >= cuts[b]) b++; return b; });
+}
+
+// cells of one band as horizontal runs: one path, few commands
+function camoCells(bands, cols, rows, cell, band) {
+  let d = "";
+  for (let j = 0; j < rows; j++) {
+    let i = 0;
+    while (i < cols) {
+      if (bands[j * cols + i] !== band) { i++; continue; }
+      let k = i;
+      while (k < cols && bands[j * cols + k] === band) k++;
+      d += `M${i * cell} ${j * cell}h${(k - i) * cell}v${cell}h-${(k - i) * cell}z`;
+      i = k;
+    }
+  }
+  return d;
+}
+
+// A shared spine keeps the forks and bristles aligned with the main stroke.
+function camoStripe(x, y, angle, length, width, kind) {
+  const bend = rand(-0.65, 0.65), hook = choice([-1, 1]) * rand(0.55, 1.3);
+  const c = Math.cos(angle), s = Math.sin(angle);
+  const point = (t, h) => {
+    let u = (t - 0.5) * length;
+    let v = bend * Math.sin(5 * t) + h;
+    if (kind === "Tiger") {
+      const curl = t ** 9 - (1 - t) ** 7;
+      u -= curl * width * 0.72;
+      v += hook * curl;
+    }
+    return [x + c * u - s * v * width, y + s * u + c * v * width];
+  };
+  const brush = kind === "Brushstroke", tiger = kind === "Tiger";
+  const edge = side => Array.from({ length: 19 }, (_, j) => {
+    const t = j / 18;
+    const taper = brush ? 1 : Math.sin(Math.PI * t) ** (tiger ? 0.65 : 0.35);
+    return point(t, side * taper * rand(0.32, 0.59));
+  });
+  const points = edge(1);
+  if (brush) {
+    for (let i = 0; i < 13; i++) points.push(point(rand(0.88, 1.16), 0.46 - i * 0.075));
+  }
+  points.push(...edge(-1).reverse());
+  let d = camoPolygon(points);
+  const n = brush ? 12 : tiger ? 2 : 3;
+  for (let j = 0; j < n; j++) {
+    const side = choice([-1, 1]), a = rand(0.04, 0.65), b = Math.min(1, a + rand(0.15, 0.55));
+    const h = side * rand(0.35, 0.82), w = brush ? rand(0.01, 0.055) : rand(0.06, 0.19);
+    const fork = [];
+    for (let i = 0; i <= 6; i++) {
+      const t = i / 6, v = h * (brush ? 1 : 0.3 + t);
+      fork.push(point(a + (b - a) * t, v + w * (1 - t)));
+      fork.unshift(point(a + (b - a) * t, v - w * (1 - t)));
+    }
+    d += camoPolygon(fork.reverse());
+  }
+  return d;
+}
+
+function camoStripes(p, kind) {
+  const lean = rand(-0.23, 0.23);
+  const layers = kind === "Tiger" ? ["", "", ""] : ["", ""];
+  if (kind === "Tiger") layers[0] = camoField(105, 38, 0.85, 24);
+  const brush = kind === "Brushstroke";
+  const rows = brush ? 5 : kind === "Tiger" ? 10 : 8;
+  const cols = brush || kind === "Tiger" ? 4 : 5;
+  for (let j = -1; j <= rows; j++) {
+    for (let i = -1; i <= cols; i++) {
+      const x = (i + rand(0.15, 0.85)) * W / cols;
+      const y = (j + rand(0.18, 0.82)) * H / rows + (x - W / 2) * lean;
+      const k = (i + j + 2) % 2;
+      if (brush) {
+        const a = (k ? 1 : -1) * rand(0.45, 1.2);
+        layers[k] += camoStripe(x, y, a, rand(310, 540), rand(85, 156), kind);
+      } else if (kind === "Tiger") {
+        const a = lean + rand(-0.18, 0.18);
+        layers[1] += camoStripe(x, y + 16, a, rand(230, 430), rand(18, 35), kind);
+        layers[2] += camoStripe(x, y, a, rand(260, 490), rand(34, 65), kind);
+      } else {
+        layers[k] += camoStripe(x, y, lean + rand(-0.21, 0.21), rand(310, 610), rand(55, 105), kind);
+      }
+    }
+  }
+  return camoPrint(p, layers);
+}
+
+const CAMO_STYLES = {
+  Woodland(p) {
+    return camoPrint(p, [
+      camoField(65, 49, -0.5, 16, 0.41),
+      camoField(57, 39, 0.9, 15, 0.38),
+      camoField(48, 23, 1.95, 11, 0.45)
+    ]);
+  },
+
+  Digital(p) {
+    const cell = 10, cols = W / cell, rows = H / cell;
+    const coarse = camoBands(cols / 2, rows / 2, [0.54, 0.46]);
+    const accents = camoBands(cols / 2, rows / 2, [0.16, 0.71, 0.13]);
+    coarse.forEach((v, i) => {
+      if (accents[i] !== 1) coarse[i] = accents[i] === 0 ? 2 : 3;
+    });
+    const grid = new Uint8Array(cols * rows);
+    for (let j = 0; j < rows; j++) {
+      for (let i = 0; i < cols; i++) {
+        const x = Math.max(0, Math.min(cols - 1, i + Math.round(rand(-0.85, 0.85))));
+        const y = Math.max(0, Math.min(rows - 1, j + Math.round(rand(-0.85, 0.85))));
+        grid[j * cols + i] = coarse[(y >> 1) * (cols / 2) + (x >> 1)];
+      }
+    }
+    for (let n = 0; n < 720; n++) {
+      const size = choice([1, 1, 2, 3]), color = choice([0, 1, 2, 3]);
+      const start = Math.floor(rand(0, cols - size)) + cols * Math.floor(rand(0, rows - size));
+      for (let j = 0; j < size; j++) grid.fill(color, start + j * cols, start + j * cols + size);
+    }
+    const layers = [1, 2, 3].map(b => camoCells(grid, cols, rows, cell, b));
+    return `<g shape-rendering="crispEdges">${camoPrint(p, layers)}</g>`;
+  },
+
+  Tiger: p => camoStripes(p, "Tiger"),
+
+  Flecktarn(p) {
+    return camoPrint(p, [64, 42, 33, 24].map((n, i) =>
+      camoSpots(n, 11, 48, [27, 24, 19, 16][i]) + camoSpots(n, 3, 74, 10, 5)
+    ));
+  },
+
+  Desert(p) {
+    return camoPrint(p, [
+      camoField(113, 63, 0.42, 21, 0.23),
+      camoField(92, 33, 1.95, 16, 0.24) + camoSpots(18, 3, 23, 5)
+    ]);
+  },
+
+  Splinter(p) {
+    const layers = ["", "", ""];
+    for (let i = 0; i < 63; i++) {
+      const x = (i % 9 + rand(-0.5, 0.8)) * W / 9, y = (Math.floor(i / 9) + rand(-0.6, 0.7)) * H / 7;
+      const dx = choice([-1, 1]) * rand(105, 260), dy = rand(-160, 160);
+      const a = [x + dx, y + dy], b = [x + dx * 0.4, y + dy * 0.4 + rand(40, 100)];
+      layers[0] += camoPolygon([[x, y], a, b, [x + dx * 0.32, y + 150], [x - dx * 0.25, y + 80]]);
+      layers[1] += camoPolygon([a, b, [x + dx * 0.65, y + 170], [x + dx * 1.2, y + 70]]);
+    }
+    // Short parallel rain marks.
+    for (let i = 0; i < 125; i++) {
+      const x = rand(-55, W), y = rand(-36, H);
+      for (let j = 0; j < 8; j++) layers[2] += `M${pt([x + j * 7, y + rand(-12, 12)])}l-3 ${Math.round(rand(14, 33))}l2 -2Z`;
+    }
+    return camoPrint(p, layers);
+  },
+
+  Dazzle(p) {
+    let svg = camoPrint(p, []);
+    for (let i = 0; i < 9; i++) {
+      const x = (i % 3) * 460 + rand(-120, 300), y = Math.floor(i / 3) * 360 + rand(-120, 240);
+      const w = Math.round(rand(35, 86));
+      let d = "";
+      for (let j = 1; j <= 7; j++) {
+        const r = w * j;
+        d += i % 3 === 1
+          ? `M${r} 0A${r} ${r} 0 0 1 0 ${r}`
+          : `M-480 ${r - 4 * w}l400 ${-2 * w} 330 ${2 * w}`;
+      }
+      svg += `<g transform="translate(${pt([x, y])}) rotate(${Math.round(rand(0, 360))})" fill="none">`;
+      for (const [width, color] of [[w + 1, i % 2 ? p.bgColor() : p.color(2)], [w * 0.53, p.color(i % 3 === 0 ? 1 : 0)]]) {
+        svg += `<path d="${d}" stroke="${color}" stroke-width="${width}"/>`;
+      }
+      svg += "</g>";
+    }
+    return svg;
+  },
+
+  Multicam(p) {
+    const layers = [
+      camoField(130, 70, -0.3, 26),
+      camoField(100, 54, 1, 21),
+      camoField(83, 42, 0.6, 23),
+      camoField(72, 32, 1.65, 20),
+      camoField(39, 15, 2.5, 12) + camoSpots(28, 4, 28, 9, 5, true),
+      camoField(35, 14, 2.8, 12) + camoSpots(36, 5, 28, 8, 5, true)
+    ];
+    return camoPrint(p, layers);
+  },
+
+  Brushstroke: p => camoStripes(p, "Brushstroke"),
+  Lizard: p => camoStripes(p, "Lizard"),
+
+  Erbsenmuster(p) {
+    const layers = [camoField(53, 44, 0.1, 20), camoField(44, 36, 1.1, 18), "", ""];
+    for (let j = 0; j < 42; j++) {
+      for (let i = 0; i < 56; i++) {
+        const r = Math.round(rand(4, 11));
+        const x = i * 22 + rand(-10, 10), y = j * 22 + rand(-10, 10);
+        layers[choice([0, 1, 2, 2, 3])] += `M${pt([x, y])}a${r} ${r} 0 1 1 -1 0Z`;
+      }
+    }
+    return camoPrint(p, layers);
+  },
+
+  Leibermuster(p) {
+    const dark = camoField(38, 24, 1.65, 9, 0.52, true);
+    const base = camoPrint(p, [
+      camoField(81, 49, 0, 20),
+      camoField(63, 39, 0.8, 17),
+      camoField(45, 37, 1.55, 16)
+    ]);
+    return base + `<path fill="${p.color(4)}" transform="translate(-6 12)" d="${dark}"/>` +
+      `<path fill="${p.color(3)}" d="${dark}"/>`;
+  },
+
+  "Telo Mimetico"(p) {
+    return camoPrint(p, [camoField(74, 78, 0.07, 25, 0.22), camoField(54, 57, 1.35, 20, 0.19)]);
+  },
+
+  "Chocolate Chip"(p) {
+    const layers = [camoField(113, 70, 0.35, 24), camoField(78, 37, 1.2, 19), camoField(64, 27, 2, 15), "", ""];
+    for (let i = 0; i < 67; i++) {
+      const x = rand(0, W), y = rand(0, H);
+      for (let j = 0; j < 6; j++) {
+        const u = x + rand(-50, 50), v = y + rand(-30, 30), r = rand(4, 14);
+        const chip = [[-1, 0], [-0.5, -0.7], [0.6, -0.8], [1, 0.3], [0.1, 0.7], [-0.8, 0.6]];
+        layers[3] += camoPolygon(chip.map(([a, b]) => [u + a * r, v + b * r]));
+        layers[4] += camoPolygon(chip.map(([a, b]) => [u + (a * 0.75 - 0.18) * r, v + (b * 0.75 - 0.24) * r]));
+      }
+    }
+    return camoPrint(p, layers);
+  },
+
+  "Duck Hunter"(p) {
+    return camoPrint(p, [50, 44, 37, 27].map((r, i) => camoSpots(47 - i * 4, 4, r * 0.85, r, 7, true)));
+  }
+};
+
+
+Object.assign(styles, CAMO_STYLES);
+
 let lastStyle = null;
 // focal point (fractions of the picture) a style wants kept behind the Play button
 let skinAnchor = null;
@@ -2549,13 +3018,15 @@ const ETHNIC = [
   "Seigaiha", "Sashiko", "Kawung", "Girih", "Azulejo", "FairIsle", "Slavic", "Navajo", "Andean", "Aboriginal"
 ];
 const PIXEL = ["Pixel Level", "Pixel City"];
+const CAMO = Object.keys(CAMO_STYLES);
 
 // styles grouped for the /skins picker
 export const SKIN_GROUPS = {
   Abstract: ["Aurora", "Synthwave", "Contour", "Bokeh", "Pulse"],
   Space: ["Nebula", "Starfield"],
   Ethnic: ETHNIC,
-  Pixel: PIXEL
+  Pixel: PIXEL,
+  Camo: CAMO
 };
 
 // Starfield is pure black, so it only appears with the dark theme.
@@ -2570,7 +3041,7 @@ export function generateSkin(isDark, only = null) {
     if (only && styles[only] && allowed(only)) wanted = only;
     // ethnic ornaments and pixel scenes turn up now and then, the abstract styles most of the time
     const roll = Math.random();
-    pool = roll < 0.3 ? ETHNIC : roll < 0.45 ? PIXEL : [...SKIN_GROUPS.Abstract, ...SKIN_GROUPS.Space].filter(allowed);
+    pool = roll < 0.3 ? ETHNIC : roll < 0.52 ? PIXEL : roll < 0.62 ? CAMO : [...SKIN_GROUPS.Abstract, ...SKIN_GROUPS.Space].filter(allowed);
   }
   const fresh = pool.filter(n => n !== lastStyle);
   const name = wanted || choice(fresh.length ? fresh : pool);
@@ -2578,6 +3049,7 @@ export function generateSkin(isDark, only = null) {
   skinAnchor = null;
   const palette = ETHNIC.includes(name) ? makeEthnicPalette(isDark, name)
     : PIXEL.includes(name) ? pixelPalettes[name](isDark)
+    : CAMO.includes(name) ? makeCamoPalette(isDark, name)
     : name === "Starfield" ? starfieldPalette()
     : makePalette(isDark);
   return {
