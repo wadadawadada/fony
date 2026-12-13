@@ -1,4 +1,4 @@
-// Motion for the player buttons: playing-state ring, click ripples, per-button
+// Motion for the player buttons: playing-state ring, per-button
 // one-shot animations and the heart burst. Styling lives in css/design.css.
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -17,21 +17,6 @@ function once(el, cls) {
 function center(el) {
   const r = el.getBoundingClientRect();
   return { x: r.left + r.width / 2, y: r.top + r.height / 2, size: Math.min(r.width, r.height) };
-}
-
-function ripple(el) {
-  const { x, y, size } = center(el);
-  const r = document.createElement('div');
-  r.className = 'fx-ripple';
-  r.style.cssText = `left:${x}px;top:${y}px;width:${size}px;height:${size}px`;
-  document.body.appendChild(r);
-  r.addEventListener('animationend', () => r.remove());
-}
-
-function glassRippleActive() {
-  try {
-    return document.body.classList.contains('glass-gl') && localStorage.getItem('glassRipple') === 'true';
-  } catch (e) { return false; }
 }
 
 function sparks(el) {
@@ -65,14 +50,6 @@ ready(() => {
     audio.addEventListener('pause', () => playBtn && !reduceMotion.matches && once(playBtn, 'fx-pop'));
     sync();
   }
-
-  // ripple on every round button press
-  document.addEventListener('pointerdown', e => {
-    if (reduceMotion.matches || window.innerWidth <= 768) return;
-    const btn = e.target.closest && e.target.closest('.player-btn');
-    // the glass shader draws its own ripple on press: no extra ring then
-    if (btn && !glassRippleActive()) ripple(btn);
-  });
 
   if (ffBtn) ffBtn.addEventListener('click', () => !reduceMotion.matches && once(ffBtn, 'fx-kick-r'));
   if (rrBtn) rrBtn.addEventListener('click', () => !reduceMotion.matches && once(rrBtn, 'fx-kick-l'));
