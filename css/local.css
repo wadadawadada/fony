@@ -365,11 +365,19 @@ body.dark .local-mode-button.active img {
   opacity: 0.5;
 }
 
-#playlist li.local-drop:hover .local-pill-kind {
+#playlist li.local-share-drop.over {
+  border-color: #00F2B8;
+  border-style: solid;
+  background: rgba(0, 242, 184, 0.12);
+}
+
+#playlist li.local-drop:hover .local-pill-kind,
+#playlist li.local-share-drop.over .local-pill-kind {
   opacity: 1;
 }
 
-#playlist li.local-drop:hover .local-drop-text {
+#playlist li.local-drop:hover .local-drop-text,
+#playlist li.local-share-drop.over .local-drop-text {
   color: #fff;
 }
 
@@ -598,6 +606,18 @@ body.dark .local-mode-button.active img {
   padding: 14px 14px 6px 20px;
 }
 
+.p2p-sheet-icon {
+  flex: none;
+  display: flex;
+  margin-right: -2px;
+  color: #00F2B8;
+}
+
+.p2p-sheet-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
 .p2p-sheet-title {
   flex: 1;
   min-width: 0;
@@ -641,6 +661,7 @@ body.dark .local-mode-button.active img {
   flex-direction: column;
   align-items: center;
   justify-content: safe center;
+  overflow-x: hidden;
   gap: 12px;
   padding: 8px 20px 18px;
   text-align: center;
@@ -671,26 +692,158 @@ body.dark .local-mode-button.active img {
   opacity: 1;
 }
 
-.p2p-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.8rem;
-  opacity: 0.8;
+/* album art behind the share screen: a collage of the music's covers, kept dim so the text stays readable */
+.p2p-art {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: grid;
+  pointer-events: none;
 }
 
-.p2p-status::before {
+.p2p-art i {
+  background-position: center;
+  background-size: cover;
+  opacity: 0;
+  animation: p2p-art-in 1.2s ease-out forwards;
+}
+
+@keyframes p2p-art-in {
+  to { opacity: 0.3; }
+}
+
+.p2p-art::after {
   content: "";
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #00F2B8;
-  animation: p2p-pulse 0.7s ease-in-out infinite alternate;
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgba(16, 20, 34, 0.45), rgba(16, 20, 34, 0.8));
 }
 
-.p2p-status.on::before {
-  box-shadow: 0 0 8px #00F2B8;
-  animation: none;
+.p2p-sheet-head,
+.p2p-sheet-body {
+  position: relative;
+  z-index: 1;
+}
+
+/* the share screen: stats and the code */
+.p2p-stats {
+  display: flex;
+  gap: 8px;
+}
+
+.p2p-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 74px;
+  padding: 7px 12px 6px;
+  border: 1px solid #343b52;
+  border-radius: 14px;
+  background: #1d2336;
+}
+
+.p2p-stat-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.p2p-stat-top svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  opacity: 0.7;
+}
+
+.p2p-stat-peers.on .p2p-stat-top svg {
+  color: #00F2B8;
+  opacity: 1;
+}
+
+.p2p-stat-value {
+  font-size: 1.05rem;
+  line-height: 1.2;
+}
+
+.p2p-stat-value.bump {
+  animation: p2p-bump 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.p2p-stat-label {
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.55;
+}
+
+.p2p-stat-peers.on {
+  border-color: #0f9f7e;
+  background: #12332f;
+}
+
+.p2p-stat-peers.on .p2p-stat-value {
+  color: #00F2B8;
+}
+
+@keyframes p2p-bump {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.5); }
+  100% { transform: scale(1); }
+}
+
+.p2p-stage {
+  position: relative;
+  width: min(270px, 80%);
+  aspect-ratio: 1;
+}
+
+.p2p-stage .p2p-qr {
+  position: absolute;
+  inset: 15%;
+  width: auto;
+}
+
+.p2p-waiting {
+  margin: 0;
+  font-size: 0.82rem;
+  opacity: 0.75;
+}
+
+.p2p-toast {
+  min-height: 1.2em;
+  margin: -4px 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #00F2B8;
+  opacity: 0;
+}
+
+.p2p-toast.show {
+  animation: p2p-toast 3.2s ease-out both;
+}
+
+@keyframes p2p-toast {
+  0% { opacity: 0; transform: translateY(6px); }
+  12%, 80% { opacity: 1; transform: none; }
+  100% { opacity: 0; }
+}
+
+/* the parts of the screen come in one after another */
+.p2p-live > * {
+  animation: p2p-rise 0.5s ease-out both;
+}
+
+.p2p-live > :nth-child(2) { animation-delay: 0.06s; }
+.p2p-live > :nth-child(3) { animation-delay: 0.12s; }
+.p2p-live > :nth-child(5) { animation-delay: 0.18s; }
+.p2p-live > :nth-child(n+6) { animation-delay: 0.24s; }
+
+@keyframes p2p-rise {
+  from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .p2p-live > * { animation: none; }
 }
 
 .p2p-qr {
@@ -742,6 +895,14 @@ body.dark .local-mode-button.active img {
   color: #171C2B;
   font-size: 0.85rem;
   font-weight: 700;
+}
+
+.p2p-sheet .p2p-pill-btn.icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
 }
 
 .p2p-sheet .p2p-primary.danger {
@@ -1169,3 +1330,41 @@ body.glass #playlist li.local-albumhead:hover {
 .local-lightbox-nav:hover { background: rgba(0, 242, 184, 0.35); }
 .local-lightbox-nav.prev { left: 18px; }
 .local-lightbox-nav.next { right: 18px; }
+
+/* listener count in a sharing row: the number and small headphones */
+.local-peers {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.local-peers {
+  line-height: 1;
+  color: #00F2B8;
+  font-weight: 700;
+}
+
+/* nobody listening yet: white instead of green */
+.local-peers.none {
+  color: #fff;
+}
+
+/* the digits sit high next to the icon: lower them to its middle */
+.local-peers-n {
+  transform: translateY(1px);
+}
+
+.local-peers svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Folders / Playlists / Sharing: each section scrolls inside itself when it is long;
+   the "add" rows under it stay in view */
+.local-group-body {
+  max-height: clamp(9rem, 28vh, 19rem);
+  overflow-y: auto;
+  padding-right: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.35) transparent;
+}

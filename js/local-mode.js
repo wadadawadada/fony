@@ -9,6 +9,7 @@ import { parseMagnet, formatSize } from './p2p/webtorrent.js';
 
 const svg = d => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const ICON = {
+  listener: svg('<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><path d="M4 15a2 2 0 0 1 2-2h1v7H6a2 2 0 0 1-2-2zM20 15a2 2 0 0 0-2-2h-1v7h1a2 2 0 0 0 2-2z"/>'),
   folder: svg('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'),
   note: svg('<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'),
   list: svg('<path d="M4 6h12M4 12h12M4 18h8M18 15v6M15 18h6"/>'),
@@ -22,7 +23,8 @@ const ICON = {
   heart: svg('<path d="M12 20.5s-7.5-4.6-9.2-9.2C1.6 8 3.4 5 6.6 5c1.9 0 3.5 1 5.4 3 1.9-2 3.5-3 5.4-3 3.2 0 5 3 3.8 6.3-1.7 4.6-9.2 9.2-9.2 9.2z"/>'),
   heartFill: svg('<path fill="currentColor" d="M12 20.5s-7.5-4.6-9.2-9.2C1.6 8 3.4 5 6.6 5c1.9 0 3.5 1 5.4 3 1.9-2 3.5-3 5.4-3 3.2 0 5 3 3.8 6.3-1.7 4.6-9.2 9.2-9.2 9.2z"/>'),
   lock: svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
-  share: svg('<circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/>'),
+  // sharing: a folder with radio waves going out of it
+  share: svg('<path d="M2 11a2 2 0 0 1 2-2h2.500l1.500 2H13a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/><path d="M15 5.500A3.500 3.500 0 0 1 18.500 9"/><path d="M15 2a7 7 0 0 1 7 7"/>'),
   stop: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
   link: svg('<path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/>')
 };
@@ -475,13 +477,33 @@ function markShared(li, source) {
   return li;
 }
 
-function shareSub(share) {
-  if (share.status === 'starting') return share.progress ? `preparing ${Math.floor(share.progress * 100)}%` : 'preparing…';
-  if (share.status === 'paused') return 'paused · click to resume';
-  if (share.status === 'error') return 'could not start · click to retry';
-  const n = share.peers;
-  const who = n ? `${n} listener${n === 1 ? '' : 's'}` : 'waiting';
-  return share.linkChanged ? `${who} · new link` : who;
+// The sub line of a sharing row: a status text, or the number of listeners with a headphones icon.
+function paintShareSub(sub, share) {
+  let text = '';
+  let peers = 0;
+  let active = false;
+  if (share.status === 'starting') text = share.progress ? `preparing ${Math.floor(share.progress * 100)}%` : 'preparing…';
+  else if (share.status === 'paused') text = 'paused · click to resume';
+  else if (share.status === 'error') text = 'could not start · click to retry';
+  else {
+    peers = share.peers;
+    active = true;
+  }
+  const tail = share.status === 'active' && share.linkChanged ? 'new link' : '';
+  const key = `${text}|${active}|${peers}|${tail}`;
+  if (sub.dataset.key === key) return; // repainted every second: only on a change
+  sub.dataset.key = key;
+  sub.textContent = '';
+  if (active) {
+    const who = el('span', 'local-peers' + (peers ? '' : ' none'), `${ICON.listener}<span class="local-peers-n">${peers}</span>`);
+    who.title = peers ? `${peers} listener${peers === 1 ? '' : 's'}` : 'Waiting for a listener';
+    who.setAttribute('role', 'img');
+    who.setAttribute('aria-label', who.title);
+    sub.appendChild(who);
+  } else {
+    sub.append(text);
+  }
+  if (tail) sub.append(` · ${tail}`);
 }
 
 function openShare(key) {
@@ -490,9 +512,10 @@ function openShare(key) {
   return shareFlow({ label: share.label, source: share.source });
 }
 
-function sharingHead() {
+function sharingHead(withStop = true) {
   const li = el('li', 'local-section local-section-sharing');
   li.appendChild(el('span', '', 'Sharing'));
+  if (!withStop) return li;
   const b = el('button', 'local-stop-all');
   b.type = 'button';
   b.textContent = 'Stop all';
@@ -501,15 +524,67 @@ function sharingHead() {
   return li;
 }
 
+// A folder picked or dropped here is added to the library and shared right away.
+async function addAndShare(getRoot) {
+  try {
+    const { root, existed } = await getRoot();
+    if (!existed) toast(`Added “${root.name}”`);
+    if (view.kind === 'home') await render();
+    await shareFolder(root, []);
+  } catch (err) {
+    if (err && err.name === 'AbortError') return;
+    console.warn('Share a folder:', err);
+    toast(`Could not open that folder (${(err && err.name) || 'error'})`);
+  }
+}
+
+function shareZoneRow(first) {
+  const li = el('li', 'local-drop local-share-drop');
+  li.innerHTML = `<span class="local-drop-text"></span><span class="local-pill-kind">${ICON.share}</span><span class="local-drop-plus">${ICON.plus}</span>`;
+  li.querySelector('.local-drop-text').textContent = first
+    ? 'Drop a folder or click to share it'
+    : 'Drop another folder or click to share';
+  li.onclick = () => addAndShare(() => lib.addRoot());
+  // dropping here shares; the list around must not take the same drop as "add a folder"
+  const isFiles = e => [...(e.dataTransfer?.types || [])].includes('Files');
+  li.addEventListener('dragover', e => {
+    if (!isFiles(e)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.dataTransfer.dropEffect = 'copy';
+    li.classList.add('over');
+  });
+  li.addEventListener('dragleave', e => {
+    if (!li.contains(e.relatedTarget)) li.classList.remove('over');
+  });
+  li.addEventListener('drop', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    li.classList.remove('over');
+    ctx.scroller.classList.remove('drag-over');
+    // handles must be requested synchronously, before the event ends
+    const pending = [...e.dataTransfer.items]
+      .filter(i => i.kind === 'file' && i.getAsFileSystemHandle)
+      .map(i => i.getAsFileSystemHandle());
+    Promise.all(pending).then(handles => {
+      const dir = handles.find(h => h && h.kind === 'directory');
+      if (!dir) { toast('Drop a folder, not files'); return; }
+      addAndShare(() => lib.addRootFromHandle(dir));
+    });
+  });
+  return li;
+}
+
 function sharingRows() {
   const shares = listShares();
-  if (!shares.length) return [];
-  const rows = [sharingHead()];
+  const canAdd = lib.isLocalSupported();
+  if (!shares.length && !canAdd) return null;
+  const rows = [];
   for (const share of shares) {
     const li = row({
       icon: ICON.share,
       label: share.label,
-      sub: shareSub(share),
+      sub: ' ',
       cls: 'local-big',
       onClick: () => openShare(share.key),
       actions: [
@@ -520,10 +595,11 @@ function sharingRows() {
       ]
     });
     li.dataset.share = share.key;
+    paintShareSub(li.querySelector('.local-sub'), share);
     li.dataset.status = share.status;
     rows.push(li);
   }
-  return rows;
+  return { head: sharingHead(shares.length > 0), items: rows, footer: canAdd ? [shareZoneRow(!shares.length)] : [] };
 }
 
 // ---- libraries opened by a magnet link ---------------------------------
@@ -686,28 +762,43 @@ function onSharesChanged() {
   ctx.list.querySelectorAll('li[data-share]').forEach(li => {
     const share = getShare(li.dataset.share);
     const sub = li.querySelector('.local-sub');
-    if (share && sub) sub.textContent = shareSub(share);
+    if (share && sub) paintShareSub(sub, share);
   });
 }
 
 // ---- views ------------------------------------------------------------
 
+// A section of the library home: a fixed title, a list that scrolls inside the section when it is long,
+// and the "add" rows underneath that stay in view.
+function group(head, items, footer = []) {
+  const g = el('div', 'local-group');
+  const body = el('div', 'local-group-body');
+  body.append(...items);
+  g.append(head, body);
+  if (footer.length) {
+    const foot = el('div', 'local-group-foot');
+    foot.append(...footer);
+    g.appendChild(foot);
+  }
+  return g;
+}
+
 async function homeRows() {
-  const rows = [];
+  const folderItems = [];
+  const folderFoot = [];
   const roots = await lib.listRoots();
   const canAdd = lib.isLocalSupported();
   const hasDisk = roots.some(r => !r.remote);
-  rows.push(sectionRow('Folders'));
-  if (canAdd && !roots.length) rows.push(dropZoneRow(true));
+  if (canAdd && !roots.length) folderFoot.push(dropZoneRow(true));
   const shownRoots = roots.filter(r => matches(r.name));
   for (const root of shownRoots) {
     if (root.remote) {
       remote.connect(root.id).catch(() => {});
-      rows.push(remoteRootRow(root));
+      folderItems.push(remoteRootRow(root));
       continue;
     }
     const granted = await lib.hasAccess(root);
-    rows.push(markShared(row({
+    folderItems.push(markShared(row({
       icon: granted ? ICON.folder : ICON.lock,
       label: root.name,
       cls: 'local-big',
@@ -730,16 +821,16 @@ async function homeRows() {
   }
 
   // With folders present, the compact drop zone sits under the last folder.
-  if (canAdd && roots.length) rows.push(dropZoneRow(!hasDisk));
+  if (canAdd && roots.length) folderFoot.push(dropZoneRow(!hasDisk));
   if (!canAdd && window.innerWidth > 768) {
-    rows.push(noticeRow('This browser cannot open folders from your computer. Click to see how to fix it.', showUnsupportedDialog));
+    folderFoot.push(noticeRow('This browser cannot open folders from your computer. Click to see how to fix it.', showUnsupportedDialog));
   }
-  if (!query) rows.push(magnetRow());
+  if (!query) folderFoot.push(magnetRow());
 
-  rows.push(sectionRow('Playlists'));
+  const listItems = [];
   const favs = lib.loadFavorites();
   if (matches('favorites')) {
-    rows.push(markShared(row({
+    listItems.push(markShared(row({
       icon: ICON.heartFill,
       label: 'Favorites',
       sub: `${favs.length} track${favs.length === 1 ? '' : 's'}`,
@@ -753,7 +844,7 @@ async function homeRows() {
   }
   const playlists = lib.loadPlaylists().filter(p => matches(p.name));
   for (const pl of playlists) {
-    rows.push(markShared(row({
+    listItems.push(markShared(row({
       icon: ICON.playlist,
       label: pl.name,
       cls: 'local-big',
@@ -783,8 +874,14 @@ async function homeRows() {
       if (name) { const pl = lib.createPlaylist(name); setView({ kind: 'playlist', id: pl.id }); }
     }
   });
-  rows.push(newRow);
-  if (!query) rows.push(...sharingRows());
+  const rows = [
+    group(sectionRow('Folders'), folderItems, folderFoot),
+    group(sectionRow('Playlists'), listItems, [newRow])
+  ];
+  const sharing = query ? null : sharingRows();
+  if (sharing) {
+    rows.push(group(sharing.head, sharing.items, sharing.footer));
+  }
   return rows;
 }
 
@@ -1120,6 +1217,36 @@ async function favoritesRows() {
   return rows;
 }
 
+// The sections of the library home share the height of the list: a short section shows all its rows, the
+// long ones split what is left and scroll inside themselves, so the list as a whole does not scroll.
+const MIN_GROUP_BODY = 96;
+let fitObserver = null;
+
+function fitGroups() {
+  if (!ctx || !ctx.scroller) return;
+  const bodies = [...ctx.list.querySelectorAll(':scope > .local-group > .local-group-body')];
+  if (!bodies.length) return;
+  bodies.forEach(b => { b.style.maxHeight = 'none'; });
+  const need = bodies.map(b => b.offsetHeight);
+  const fixed = ctx.list.offsetHeight - need.reduce((a, b) => a + b, 0);
+  const area = getComputedStyle(ctx.scroller);
+  const box = getComputedStyle(ctx.list);
+  const budget = ctx.scroller.clientHeight
+    - parseFloat(area.paddingTop) - parseFloat(area.paddingBottom)
+    - parseFloat(box.paddingTop) - parseFloat(box.paddingBottom)
+    - fixed;
+  if (need.reduce((a, b) => a + b, 0) <= budget) return; // everything fits as it is
+  // water-filling: the shortest sections take what they need, the rest is split between the longer ones
+  const order = need.map((n, i) => i).sort((a, b) => need[a] - need[b]);
+  let left = budget;
+  order.forEach((i, k) => {
+    const share = Math.max(MIN_GROUP_BODY, left / (order.length - k));
+    const size = Math.min(need[i], share);
+    if (size < need[i]) bodies[i].style.maxHeight = `${Math.floor(size)}px`;
+    left -= size;
+  });
+}
+
 async function render(resetScroll = false, revealActive = false) {
   if (!ctx) return;
   const token = ++renderToken;
@@ -1137,6 +1264,7 @@ async function render(resetScroll = false, revealActive = false) {
   }
   if (token !== renderToken || !ctx) return;
   ctx.list.replaceChildren(...rows);
+  fitGroups();
   ctx.list.querySelectorAll('li.local-albumhead').forEach(li => li._load && li._load(token));
   updateAlbumTotal();
   activeLi = ctx.list.querySelector('li.active[data-url]');
@@ -1262,6 +1390,10 @@ export function enterLocalMode(context) {
       render();
     });
   }
+  if (ctx.scroller && typeof ResizeObserver === 'function') {
+    fitObserver = new ResizeObserver(() => fitGroups());
+    fitObserver.observe(ctx.scroller);
+  }
   render(true);
 }
 
@@ -1301,6 +1433,7 @@ export function leaveLocalMode(keepTrack = false) {
   document.removeEventListener('localFavoritesChanged', onFavoritesChanged);
   document.removeEventListener('localSharesChanged', onSharesChanged);
   document.removeEventListener('p2pChanged', onRemoteChanged);
+  if (fitObserver) { fitObserver.disconnect(); fitObserver = null; }
   if (ctx && ctx.scroller) {
     ctx.scroller.removeEventListener('dragover', onDragOver);
     ctx.scroller.removeEventListener('dragleave', onDragLeave);

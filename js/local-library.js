@@ -2,6 +2,7 @@
 // serialised to localStorage), custom playlists live in localStorage like the
 // rest of the app's user data. Libraries shared by a magnet link (js/p2p) are
 // listed as extra read-only roots.
+import { fetchDiscogsTrackInfo } from './utils/discogs.js';
 import { remoteRoots, removeRemote, isRemoteId, progress } from './p2p/remote.js';
 
 const DB_NAME = 'fony-local';
@@ -169,6 +170,31 @@ export async function collectFolders(root, path) {
   }
   await rec(await dirHandle(root, path), path);
   return out;
+}
+
+// A picture for one folder: a cover.jpg-like image in it, else a cover in the tags of its first tracks.
+// With online = true, a folder that has none gets its release cover from Discogs (found by artist and title).
+// Returns a URL (blob: URLs are the caller's to revoke) or null.
+export async function folderCover(rootId, path, { online = false } = {}) {
+  try {
+    const root = await getRoot(rootId);
+    if (!root || !(await hasAccess(root))) return null;
+    const dir = await dirHandle(root, path);
+    const { files, images } = await readEntries(dir);
+    if (images.length) return URL.createObjectURL(await (await dir.getFileHandle(images[0])).getFile());
+    let named = null;
+    for (const name of files.slice(0, 4)) {
+      const tags = await readTags(await (await dir.getFileHandle(name)).getFile());
+      if (tags.cover) return tags.cover;
+      if (!named && tags.artist && tags.title) named = tags;
+    }
+    if (online && named) {
+      const html = await fetchDiscogsTrackInfo(named.artist, named.title);
+      const m = /<img[^>]+src="(https?:[^"]+)"/.exec(html || '');
+      if (m) return m[1].replace(/&amp;/g, '&');
+    }
+  } catch {}
+  return null;
 }
 
 export async function getFile(rootId, path) {
