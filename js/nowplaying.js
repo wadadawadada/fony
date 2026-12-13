@@ -21,35 +21,45 @@ function isMobile() {
   return window.innerWidth <= 768;
 }
 
+// Every real-cover request (or clear) takes a number; a slow image that arrives late for an old number is dropped.
+let coverToken = 0;
+
 function setAlbumCoverBackground(imageUrl) {
+  const bg = ensureAlbumCoverBg();
+  if (!bg) return;
   if (isMobile()) {
-    const bg = ensureAlbumCoverBg();
-    if (!bg) return;
+    coverToken++;
     bg.style.backgroundImage = '';
     bg.classList.remove('visible');
     return;
   }
-  const bg = ensureAlbumCoverBg();
-  if (!bg) return;
-  if (imageUrl) {
-    bg.style.backgroundImage = `url('${imageUrl}')`;
-    void bg.offsetWidth; 
-    // a cover that fails to load would leave an empty circle: drop it so the placeholder disc returns
-    if (!/(cd|vinyl|reel)\.svg/.test(imageUrl)) {
-      const probe = new Image();
-      probe.onerror = () => {
-        if ((bg.style.backgroundImage || '').includes(imageUrl)) {
-          bg.style.backgroundImage = '';
-          bg.classList.remove('visible');
-          if (window.currentAlbumArtUrl === imageUrl) window.currentAlbumArtUrl = null;
-        }
-      };
-      probe.src = imageUrl;
-    }
-  } else {
+  if (!imageUrl) {
+    coverToken++;
     bg.style.backgroundImage = '';
     bg.classList.remove('visible');
+    return;
   }
+  const css = u => `url('${String(u).replace(/['"\\\n\r()]/g, ch => '%' + ch.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0'))}')`;
+  if (/(cd|vinyl|reel)\.svg/.test(imageUrl)) {
+    bg.style.backgroundImage = css(imageUrl);
+    void bg.offsetWidth;
+    return;
+  }
+  // A real cover is shown only once it has loaded. Until then (or if it never does) the placeholder disc stays,
+  // instead of an empty circle where nothing would ever replace it.
+  const token = ++coverToken;
+  const probe = new Image();
+  probe.onload = () => {
+    if (token !== coverToken) return;
+    bg.style.backgroundImage = css(imageUrl);
+    void bg.offsetWidth;
+    updateAlbumCoverAnimation();
+  };
+  probe.onerror = () => {
+    if (token !== coverToken) return;
+    if (window.currentAlbumArtUrl === imageUrl) window.currentAlbumArtUrl = null;
+  };
+  probe.src = imageUrl;
 }
 
 function updateAlbumCoverAnimation() {
@@ -377,8 +387,10 @@ window.addEventListener("DOMContentLoaded", () => {
   function applyState(){
     try{updateAlbumCoverAnimation()}catch(e){}
     if(isChatOpen())return;
-    const el=document.querySelector("#currentTrack .scrolling-text");if(!el)return;
-    const txt=el.textContent||"";const box=document.getElementById("discogsInfoContainer");
+    const el=document.querySelector("#currentTrack .scrolling-text");
+    const txt=el?(el.textContent||""):"";
+    // no metadata at all (empty title): the disc still shows while it plays
+    if(!txt.trim()){if(!hasRealCover())showPlaceholder();return}const box=document.getElementById("discogsInfoContainer");
     if(isNoDataText(txt)){showPlaceholder();if(box){box.style.display="none";box.innerHTML=""}return}
     if(txt.trim()){if(!hasRealCover())showPlaceholder();if(box&&box.style.display==="none")box.style.display=""}
   }

@@ -108,7 +108,12 @@ function linkifyText(str) {
 // write their reply through addMessage, so route it there while it is open.
 const mobileConsole = { add: null };
 
+// Last time the user did something in the console (typed, sent, got a reply). Tips wait for it to go quiet.
+let lastConsoleActivity = 0;
+const touchConsole = () => { lastConsoleActivity = Date.now(); };
+
 function addMessage(role, htmlContent, isFonyTip = false) {
+  if (!isFonyTip) touchConsole();
   const mobileBox = document.getElementById("mobileChatContainer");
   if (mobileConsole.add && mobileBox && mobileBox.style.display === "flex") {
     mobileConsole.add(role, role === "user" ? escapeHtml(htmlContent) : htmlContent);
@@ -341,6 +346,7 @@ const TIPS_SEEN_KEY = "tipsSeen";
 const TIP_FIRST_MS = 2 * 60 * 1000;
 const TIP_EVERY_MS = [8 * 60 * 1000, 10 * 60 * 1000];
 const TIP_RETRY_MS = 60 * 1000;
+const TIP_QUIET_MS = 3 * 60 * 1000; // no tips for this long after the user last used the console
 let tipTimer = null;
 
 const tipsAutoOn = () => { try { return localStorage.getItem(TIPS_AUTO_KEY) !== "false"; } catch { return true; } };
@@ -358,6 +364,7 @@ function scheduleTip(ms) {
 // Quiet moments only: console visible, nobody typing, no game open, tab in front.
 function consoleIsFree() {
   if (document.hidden) return false;
+  if (Date.now() - lastConsoleActivity < TIP_QUIET_MS) return false;
   const desktop = document.getElementById("chat");
   const mobile = document.getElementById("mobileChatContainer");
   const desktopOpen = desktop && getComputedStyle(desktop).display !== "none" && desktop.getClientRects().length > 0;
@@ -476,6 +483,10 @@ document.addEventListener("click", e => {
   try { localStorage.setItem(TIPS_AUTO_KEY, "false"); } catch {}
   clearTimeout(tipTimer);
   addMessage("bot", "Okay, no more tips. You can turn them back on in Settings → Console tips.", true);
+});
+["chatInput", "mobileChatInput"].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener("input", touchConsole);
 });
 document.addEventListener("tipsAutoChanged", () => scheduleTip(TIP_FIRST_MS));
 scheduleTip(TIP_FIRST_MS);
